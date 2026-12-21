@@ -1,0 +1,62 @@
+.project-art {
+  --art-glow: #49403a;
+  --art-ground: #17171a;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container-type: size;
+  background: radial-gradient(ellipse at 51% 42%, var(--art-glow), var(--art-ground) 85%);
+}
+.project-art--mobile {
+  --art-glow: #73503e;
+  --art-ground: #231d1b;
+}
+.project-art--campus {
+  --art-glow: #555459;
+  --art-ground: #1c1d21;
+}
+.project-art--weather {
+  --art-glow: #44596b;
+  --art-ground: #171d26;
+}
+.project-art--hardware {
+  --art-glow: #393531;
+  --art-ground: #171719;
+}
+.project-art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.36;
+  background: repeating-linear-gradient(120deg, #fff2 0 1px, transparent 1px 52px);
+  mask-image: radial-gradient(ellipse, #000, transparent 93%);
+}
+.project-art--mobile::before {
+  background: repeating-radial-gradient(ellipse at center, transparent 0 39px, #fff3 39.5px 40px);
+}
+.project-art--campus::before,
+.project-art--hardware::before {
+  background: radial-gradient(circle, #fff6 1px, transparent 1.5px) center / 15px 15px;
+}
+.project-art--weather::before,
+.project-art--code::before {
+  display: none;
+}
+.project-art > svg {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+  max-width: none;
+  left: 50%;
+  height: 100%;
+  width: 100%;
+  width: min(135%, 211cqh);
+  transform: translateX(-50%);
+  font-family: 'Inter Variable', Inter, sans-serif;
+  user-select: none;
+}
+.project-art .art-shadow {
+  filter: drop-shadow(1px 10px 9px rgb(0 0 0 / 0.34));
+}

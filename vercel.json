@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --include=dev",
+  "buildCommand": "npm run build",
+  "outputDirectory": "frontend/dist",
+  "functions": {
+    "api/portfolio.js": {
+      "maxDuration": 60,
+      "includeFiles": "{backend/src/seed.json,node_modules/argon2/prebuilds/linux-*/**}"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/portfolio" },
+    { "source": "/admin", "destination": "/index.html" }
+  ]
+}

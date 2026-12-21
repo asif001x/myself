@@ -1,0 +1,30 @@
+{
+  "name": "portfolio-cms",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Portfolio CMS with a Vite frontend and a same-origin Express API",
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "install:all": "npm ci --include=dev",
+    "build": "npm run build:vercel --workspace frontend",
+    "seed": "npm --prefix backend run seed",
+    "dev": "npx --yes concurrently -n api,web -c cyan,green \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "npm --prefix backend run dev",
+    "dev:web": "npm run dev --workspace frontend -- --mode fullstack",
+    "start": "npx --yes concurrently -n api,web -c cyan,green \"npm run start:api\" \"npm run start:web\"",
+    "start:api": "npm --prefix backend start",
+    "start:web": "npm run preview --workspace frontend",
+    "test": "npm run test --workspace frontend && npm run test --workspace backend",
+    "test:stack": "npm --prefix backend run test:stack"
+  },
+  "allowScripts": {
+    "argon2@0.45.3": true
+  }
+}

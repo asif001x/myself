@@ -1,0 +1,135 @@
+// These are intentionally browser-local sample data. This adapter is not a
+// security boundary. In API mode the server handles identity and persistence.
+import seed from '../../data/seed.json' with { type: 'json' }
+import { backupSchema, contactSchema, loginSchema, schemas } from '../../data/validators.js'
+import { contentTypes, demoDataKey, demoLogin } from './settings.js'
+
+const fail = (status, message) => ({ error: { status, data: { message } } })
+const missing = () => fail(404, 'The requested item could not be found.')
+const success = () => ({ data: { ok: true } })
+
+function invalid(error) {
+  const { path, message } = error.issues[0]
+  return fail(400, path.length ? `${path.join('.')}: ${message}` : message)
+}
+
+function newId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) =>
+    n.toString(16).padStart(2, '0'),
+  ).join('')
+}
+
+function write(storage, dataset) {
+  const checked = backupSchema.safeParse(dataset)
+  if (!checked.success) return invalid(checked.error)
+  storage.setItem(demoDataKey, JSON.stringify(checked.data))
+  return success()
+}
+
+function read(storage) {
+  const text = storage.getItem(demoDataKey)
+  if (text === null) return backupSchema.parse(seed)
+  try {
+    return backupSchema.parse(JSON.parse(text))
+  } catch {
+    // Do not silently overwrite damaged user data. Reset and restore are
+    // intentionally handled before trying to parse the current dataset.
+    return null
+  }
+}
+
+function run({ url, method = 'GET', body }, token, storage) {
+  if (url === 'auth/login' && method === 'POST') {
+    const login = loginSchema.safeParse(body)
+    if (!login.success) return invalid(login.error)
+    if (
+      login.data.email.toLowerCase() !== demoLogin.email ||
+      login.data.password !== demoLogin.password
+    ) {
+      return fail(401, 'Email or password is incorrect.')
+    }
+    return { data: { token: `demo-${Date.now() + 8 * 3600000}`, email: demoLogin.email } }
+  }
+
+  const [key, id, extra] = url.split('/')
+  const isPublicRead = method === 'GET' && contentTypes.includes(url) && url !== 'messages'
+  const isContact = method === 'POST' && url === 'messages'
+  const signedIn = /^demo-\d+$/.test(token) && Number(token.slice(5)) > Date.now()
+  if (!isPublicRead && !isContact && !signedIn) {
+    return fail(401, 'Please sign in to continue.')
+  }
+
+  if (url === 'auth/me' && method === 'GET') return { data: { email: demoLogin.email } }
+  if (url === 'reset' && method === 'POST') return write(storage, seed)
+  if (url === 'backup' && method === 'PUT') return write(storage, body)
+
+  const dataset = read(storage)
+  if (!dataset)
+    return fail(409, 'Saved demo data is invalid. Import a backup or reset the demo in the admin panel.')
+
+  if (method === 'GET') {
+    if (url === 'backup') return { data: dataset }
+    if (url === 'blogs?all=1') return { data: dataset.blogs }
+    if (url === 'blogs') return { data: dataset.blogs.filter((blog) => blog.published) }
+    return contentTypes.includes(url) ? { data: dataset[url] } : missing()
+  }
+
+  if (extra !== undefined || !contentTypes.includes(key)) return missing()
+
+  if (key === 'profile') {
+    if (url !== key || method !== 'PUT') return missing()
+    const profile = schemas.profile.safeParse(body)
+    if (!profile.success) return invalid(profile.error)
+    dataset.profile = profile.data
+    return write(storage, dataset)
+  }
+
+  const items = dataset[key]
+  if (method === 'POST' && url === key) {
+    const parsed = (isContact ? contactSchema : schemas[key]).safeParse(body)
+    if (!parsed.success) return invalid(parsed.error)
+    const metadata = isContact ? { read: false, createdAt: new Date().toISOString() } : {}
+    items.unshift({ id: newId(), ...parsed.data, ...metadata })
+    return write(storage, dataset)
+  }
+
+  const position = items.findIndex((row) => row.id === id)
+  if (position < 0) return missing()
+  if (method === 'DELETE') {
+    items.splice(position, 1)
+  } else if (method === 'PUT') {
+    const parsed = schemas[key].safeParse(body)
+    if (!parsed.success) return invalid(parsed.error)
+    items[position] =
+      key === 'messages' ? { ...items[position], read: parsed.data.read } : { id, ...parsed.data }
+  } else {
+    return missing()
+  }
+  return write(storage, dataset)
+}
+
+// Web Locks serialize read-modify-write operations from multiple open tabs.
+// A single synchronous pass also works in browsers without this API.
+export async function demoRequest(request, token, storage) {
+  const execute = () => run(request, token, storage ?? window.localStorage)
+  try {
+    return globalThis.window?.navigator?.locks?.request
+      ? await window.navigator.locks.request(demoDataKey, execute)
+      : execute()
+  } catch (error) {
+    if (error.name === 'QuotaExceededError') {
+      return fail(507, 'Browser storage is full. Export a backup and free up space before saving.')
+    }
+    if (error.name === 'SecurityError') {
+      if (
+        (request.method ?? 'GET') === 'GET' &&
+        contentTypes.includes(request.url) &&
+        request.url !== 'messages'
+      ) {
+        return run(request, token, { getItem: () => null })
+      }
+      return fail(503, 'Allow site storage in your browser to use the local demo.')
+    }
+    return fail(500, 'The demo could not access its data. Reload the page and try again.')
+  }
+}

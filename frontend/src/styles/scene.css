@@ -1,0 +1,66 @@
+.hero-scene {
+  position: absolute;
+  aspect-ratio: 1;
+  width: 126%;
+  top: 45%;
+  left: 51%;
+  transform: translate(-50%, -50%);
+  isolation: isolate;
+  pointer-events: none;
+}
+.scene-haze,
+.orbital-layer,
+.static-gem,
+.gl-gem {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.scene-haze {
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    #e28f2633 0%,
+    #d487201b 33%,
+    #d2851d09 54%,
+    transparent 72%
+  );
+  inset: -7%;
+  width: 114%;
+  height: 114%;
+}
+.static-gem {
+  filter: drop-shadow(0 0 12px #ffae4030);
+  animation: gem-drift 12s ease-in-out infinite alternate;
+}
+.stardust {
+  transform-origin: 320px 320px;
+  animation: orbit 175s linear infinite;
+}
+.paused * {
+  animation-play-state: paused !important;
+}
+@keyframes gem-drift {
+  from {
+    transform: rotate(-5deg) translateY(-1%);
+  }
+  to {
+    transform: rotate(6deg) translateY(1%);
+  }
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Give the orbit lines and particles enough contrast on the light canvas. */
+:root[data-theme='light'] .orbital-layer {
+  filter: brightness(0.66) saturate(1.5);
+}
+:root[data-theme='light'] .scene-haze {
+  opacity: 0.6;
+}
+:root[data-theme='light'] .static-gem {
+  filter: drop-shadow(0 16px 18px #a86d1e26) saturate(1.16);
+}

@@ -1,0 +1,250 @@
+{
+  "profile": {
+    "name": "Your name",
+    "status": "Available for Full-Stack & Mobile Roles · Dhaka, BD",
+    "headline": "I build fast, resilient web platforms & mobile apps from schema to deployment.",
+    "subline": "I work with the MERN stack and Flutter, building REST APIs and connecting apps to production services.",
+    "bio": "I’m a Computer Engineering graduate from Independent University, Bangladesh. I build web and mobile applications in Dhaka.\n\nI like working across the full stack. On an online store, that means thinking about what a shopper sees on a phone, how the database records an order, and what happens if a courier service goes offline.",
+    "email": "hello@example.com",
+    "github": "https://github.com/asif001x",
+    "linkedin": "https://www.linkedin.com/in/asifur-rahman-1a0636222",
+    "location": "Bashundhara R/A, Dhaka",
+    "focus": "Full-Stack & Mobile",
+    "domain": "lab-ar.xyz",
+    "languages": "English, Bangla",
+    "stack": "MERN + Flutter",
+    "capabilities": [
+      {
+        "title": "Frontend & Mobile",
+        "skills": [
+          "React.js",
+          "Flutter",
+          "Dart",
+          "JavaScript",
+          "Redux Toolkit",
+          "RTK Query",
+          "Tailwind CSS v4"
+        ]
+      },
+      {
+        "title": "Backend & Databases",
+        "skills": ["Node.js", "Express.js", "REST APIs", "MongoDB", "Mongoose", "PostgreSQL", "Supabase"]
+      },
+      {
+        "title": "Security & Testing",
+        "skills": ["Zod", "JWT", "Argon2", "OTP verification", "Vitest"]
+      },
+      {
+        "title": "Integrations & Tooling",
+        "skills": ["AWS S3", "Resend", "Steadfast", "Vite", "Vercel", "Git"]
+      }
+    ],
+    "caseTitle": "MERN E-Commerce Platform",
+    "caseOverview": "A storefront has to keep the cart, order record and delivery request in sync. The React client sends the items to an Express API, where the server checks the order and saves it in MongoDB. Separate integrations handle product images, confirmation emails and courier handoff.",
+    "caseTech": [
+      "MongoDB",
+      "Express.js",
+      "React.js",
+      "Node.js",
+      "Vite",
+      "Tailwind CSS v4",
+      "Redux Toolkit",
+      "RTK Query",
+      "Mongoose",
+      "Zod",
+      "JWT",
+      "Argon2",
+      "AWS S3",
+      "Resend",
+      "Steadfast",
+      "Vitest"
+    ]
+  },
+  "projects": [
+    {
+      "id": "100000000000000000000001",
+      "title": "ReissWear Full-Stack Storefront",
+      "category": "Full-Stack",
+      "summary": "A fashion storefront with a React catalog and a Node.js backend for product and order data.",
+      "tech": ["React", "Vite", "Tailwind CSS v4", "Node.js", "MongoDB Atlas", "Vercel"],
+      "demoUrl": "",
+      "githubUrl": "https://github.com/asif001x/reissWear",
+      "featured": true,
+      "art": "store"
+    },
+    {
+      "id": "100000000000000000000002",
+      "title": "Siraa Fashion BD Mobile App",
+      "category": "Mobile",
+      "summary": "A Flutter shopping app for browsing fashion collections on a phone.",
+      "tech": ["Flutter", "Dart"],
+      "demoUrl": "",
+      "githubUrl": "",
+      "featured": false,
+      "art": "mobile"
+    },
+    {
+      "id": "100000000000000000000003",
+      "title": "University Lost & Found Web App",
+      "category": "Full-Stack",
+      "summary": "Students can report lost items and verify a handover with a one-time password and QR code.",
+      "tech": [
+        "HTML",
+        "CSS",
+        "Tailwind CSS",
+        "JavaScript",
+        "PostgreSQL",
+        "Supabase",
+        "OTP",
+        "QR verification"
+      ],
+      "demoUrl": "",
+      "githubUrl": "",
+      "featured": false,
+      "art": "campus"
+    },
+    {
+      "id": "100000000000000000000004",
+      "title": "Country & Weather Explorer",
+      "category": "Full-Stack",
+      "summary": "Look up a country and check the local weather in one searchable view.",
+      "tech": ["REST Countries API", "Open-Meteo API"],
+      "demoUrl": "",
+      "githubUrl": "",
+      "featured": false,
+      "art": "weather"
+    },
+    {
+      "id": "100000000000000000000005",
+      "title": "Smart-Room IoT Automation",
+      "category": "Hardware & Systems",
+      "summary": "A simulated room uses motion, distance and light readings to switch a relay automatically.",
+      "tech": ["C++", "Tinkercad", "Ultrasonic", "PIR", "LDR", "Relay"],
+      "demoUrl": "",
+      "githubUrl": "",
+      "featured": false,
+      "art": "hardware"
+    }
+  ],
+  "experience": [
+    {
+      "id": "200000000000000000000001",
+      "role": "Full-Stack Web & Mobile Developer",
+      "organization": "Independent projects",
+      "dates": "",
+      "location": "Dhaka, Bangladesh",
+      "highlights": [
+        "Built a React storefront backed by Node.js and MongoDB Atlas.",
+        "Developed a Flutter shopping app for Siraa Fashion BD.",
+        "Connected country and weather data from two REST APIs in a single search interface."
+      ]
+    },
+    {
+      "id": "200000000000000000000002",
+      "role": "Computer Engineering Projects",
+      "organization": "University coursework",
+      "dates": "",
+      "location": "Dhaka, Bangladesh",
+      "highlights": [
+        "Designed a lost-and-found workflow with OTP and QR verification.",
+        "Simulated sensor-driven room automation in C++ using Tinkercad."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "id": "300000000000000000000001",
+      "degree": "B.Sc. in Computer Engineering",
+      "institution": "Independent University, Bangladesh (IUB)",
+      "dates": "",
+      "location": "Dhaka, Bangladesh"
+    },
+    {
+      "id": "300000000000000000000002",
+      "degree": "Flutter Application Development",
+      "institution": "Ostad",
+      "dates": "",
+      "location": ""
+    },
+    {
+      "id": "300000000000000000000003",
+      "degree": "Higher Secondary Certificate (HSC)",
+      "institution": "Islamia Govt. College",
+      "dates": "",
+      "location": "Sirajganj, Bangladesh"
+    },
+    {
+      "id": "300000000000000000000004",
+      "degree": "Secondary School Certificate (SSC)",
+      "institution": "Sabuj Kanan School and College",
+      "dates": "",
+      "location": "Sirajganj, Bangladesh"
+    }
+  ],
+  "blogs": [
+    {
+      "id": "400000000000000000000001",
+      "title": "What happens when checkout times out?",
+      "tag": "Engineering",
+      "readTime": "2 min",
+      "date": "2026-11-21",
+      "coverUrl": "",
+      "published": true,
+      "body": "A shopper taps **Place order**. A spinner runs for fifteen seconds. The phone drops its connection just as the server commits the order. What should the retry button do?\n\n## Give the attempt an identity\n\nGenerate an idempotency key once when checkout starts. Keep it with the cart until the server confirms the outcome. A retry sends the same key and order details.\n\nOn the server, use a unique database constraint on the customer and key. Tie the key to the original request so a different cart cannot silently reuse the same attempt. If two requests race, only one creates an order. The other can retrieve the existing result.\n\n## Make uncertainty visible\n\nA timeout tells you that the response never arrived. The order might still exist. Show a message like “Checking your order” and look it up before asking the shopper to try again.\n\n## Test the awkward part\n\nIn a test environment, drop the first response after the database write. Retry, then check that there is one order, one confirmation email and one courier request. Each integration needs its own protection against duplicate delivery."
+    },
+    {
+      "id": "400000000000000000000002",
+      "title": "Keeping a product grid in sync with RTK Query",
+      "tag": "MERN",
+      "readTime": "1 min",
+      "date": "2026-10-13",
+      "coverUrl": "",
+      "published": true,
+      "body": "A stock update changes several screens at once. The product page shows a new quantity, a category grid still says “Sold out”, and the cart may have another copy.\n\n## Name the data that changed\n\nGive every product a cache tag keyed by its ID. Have the list provide the tags for the products it displays. A successful inventory mutation can then invalidate the tag for that ID.\n\n```js\ninvalidatesTags: (result, error, { id }) =>\n  error ? [] : [{ type: 'Product', id }]\n```\n\n## Watch the edges of a filter\n\nAn out-of-stock product is missing from an in-stock list. Since the list never received that product’s tag, invalidating just the ID cannot bring it back. Add a list tag for mutations that might change membership.\n\nTest the change from both sides of the filter. In the browser’s network panel, check which active queries refetch."
+    },
+    {
+      "id": "400000000000000000000003",
+      "title": "Designing a Flutter catalog for slow connections",
+      "tag": "Flutter",
+      "readTime": "1 min",
+      "date": "2026-09-08",
+      "coverUrl": "",
+      "published": true,
+      "body": "On a slow connection, a catalog can render the product name and price long before the photograph arrives. If the image has no reserved space, the list jumps as each file loads.\n\n## Reserve the image frame\n\nWrap the image in an `AspectRatio` widget using the dimensions of the product photography. Give the placeholder the same constraints as the final image. Keep the price and name outside that loading state.\n\n## Keep useful data in place\n\nUse a lazy grid builder. During a refresh, keep the last successful results visible and add a small progress indicator. If one image fails, show a retry action in that tile.\n\n## Test without a fast network\n\nScroll halfway down a long catalog. Disconnect the device, then reconnect. Check whether the scroll position stays put, the labels remain readable and a failed image can recover independently."
+    },
+    {
+      "id": "400000000000000000000004",
+      "title": "Explaining a project in a technical interview",
+      "tag": "Career",
+      "readTime": "1 min",
+      "date": "2026-08-14",
+      "coverUrl": "",
+      "published": true,
+      "body": "Start with a decision that changed the way a user completes a task. A campus lost-and-found app makes a useful example.\n\n## Start at the handover\n\nTwo students meet to return a laptop. How does the app establish that the person collecting it is the person who filed the claim? Explain what each student sees and where the server checks the handover.\n\n## Walk through a failure\n\nWhat happens when a code expires or a phone loses connectivity? Talk through the recovery path. This gives the interviewer a chance to ask about the data model, API and interface in the context of one problem.\n\nClose by identifying a limitation you would investigate next. A concrete test plan is easier to discuss than a broad promise to improve scalability."
+    },
+    {
+      "id": "400000000000000000000005",
+      "title": "Connecting country search to a weather API",
+      "tag": "Tutorials",
+      "readTime": "1 min",
+      "date": "2026-07-19",
+      "coverUrl": "",
+      "published": true,
+      "body": "A country search returns names. A weather forecast needs coordinates. The most important part of combining the two services is deciding what location the result represents.\n\n## Pick a point\n\nUse a country search to find the matching record. Where capital coordinates are present, use that pair and label the result with the capital’s name. A single weather report cannot represent an entire country.\n\n## Build the request\n\n```js\nconst query = new URLSearchParams({\n  latitude, longitude, current: 'temperature_2m'\n})\nconst url = 'https://api.open-meteo.com/v1/forecast?' + query\n```\n\n## Handle incomplete records\n\nCheck that both coordinates are finite numbers before fetching. If coordinates are missing, keep the country details and explain that local weather is unavailable. Cancel older weather requests when the user changes the selection."
+    }
+  ],
+  "articles": [
+    {
+      "id": "500000000000000000000001",
+      "title": "Hallucination Mitigation in Domain-Specific LLMs Using Hybrid RAG and Knowledge Graph-Based Fact Verification",
+      "venue": "",
+      "status": "Manuscript",
+      "abstract": "This manuscript explores how a domain-specific language model could check generated claims against two sources of evidence. Hybrid retrieval selects relevant passages, while a knowledge graph provides structured relationships for fact verification. The proposed workflow flags claims that lack supporting evidence for further review.",
+      "date": "2026-11-01",
+      "pdfUrl": "",
+      "doiUrl": "",
+      "externalUrl": ""
+    }
+  ],
+  "messages": []
+}
