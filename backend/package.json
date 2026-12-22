@@ -12,7 +12,8 @@
     "start": "node --env-file-if-exists=.env src/server.js",
     "seed": "node --env-file-if-exists=.env src/utils/seed.js",
     "test": "node --test test/*.test.js",
-    "test:stack": "node test/stack.mjs"
+    "test:stack": "node test/stack.mjs",
+    "build": "node --check src/server.js"
   },
   "dependencies": {
     "argon2": "^0.45.3",
