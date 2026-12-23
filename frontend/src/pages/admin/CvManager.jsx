@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
-import { Download, ExternalLink, FileText, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { Download, ExternalLink, Eye, EyeOff, FileText, RefreshCw, Trash2, Upload } from 'lucide-react'
 import { isDemo, useDataQuery, useRequestMutation } from '../../features/api'
 import {
-  cvDownloadHref,
   formatFileSize,
   MAX_CV_BYTES,
+  openAdminCv,
   openDemoCv,
   readPdfAsBase64,
 } from '../../features/api/cv'
@@ -20,13 +20,15 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
 export default function CvManager() {
   const input = useRef(null)
   const [dragging, setDragging] = useState(false)
+  const [opening, setOpening] = useState(false)
   const [error, setError] = useState('')
   const [confirmRemove, setConfirmRemove] = useState(false)
-  const query = useDataQuery('cv')
+  const query = useDataQuery('cv?all=1')
   const [request, { isLoading: busy }] = useRequestMutation()
   const toast = useToast()
 
   const cv = query.data
+  const isVisible = cv?.visible !== false
 
   async function handleFile(file) {
     if (!file || busy) return
@@ -71,11 +73,32 @@ export default function CvManager() {
     handleFile(file)
   }
 
-  async function handleDemoOpen(inline) {
+  async function toggleVisibility() {
+    if (busy || !cv?.available) return
+    setError('')
+    const nextVisible = !isVisible
     try {
-      await openDemoCv(request, { inline })
+      await request({
+        url: 'cv/visibility',
+        method: 'PUT',
+        body: { visible: nextVisible },
+      }).unwrap()
+      toast(nextVisible ? 'CV is now shown to viewers' : 'CV is now hidden from viewers')
     } catch (err) {
       toast(describeError(err), 'error')
+    }
+  }
+
+  async function handleOpen(inline) {
+    if (busy || opening) return
+    setOpening(true)
+    try {
+      if (isDemo) await openDemoCv(request, { inline, admin: true })
+      else await openAdminCv(cv, { inline })
+    } catch (err) {
+      toast(describeError(err), 'error')
+    } finally {
+      setOpening(false)
     }
   }
 
@@ -114,76 +137,87 @@ export default function CvManager() {
     <div className="cms-cv">
       {cv.available && (
         <section className="cms-panel cms-cv-card" aria-labelledby="cms-cv-current">
-          <div className="cms-cv-file">
-            <span className="cms-cv-badge" aria-hidden="true">
-              <FileText size={22} />
-            </span>
-            <div className="cms-cv-details">
-              <div className="cms-cv-title-row">
-                <h2 id="cms-cv-current">{cv.filename}</h2>
-                <span className="cms-badge" data-action="created">
-                  Live on portfolio
-                </span>
+          <div className="cms-cv-top">
+            <div className="cms-cv-file">
+              <span className="cms-cv-badge" aria-hidden="true">
+                <FileText size={22} />
+              </span>
+              <div className="cms-cv-details">
+                <div className="cms-cv-title-row">
+                  <h2 id="cms-cv-current">{cv.filename}</h2>
+                  <span
+                    className={`cms-badge ${isVisible ? '' : 'cms-badge-muted'}`}
+                    data-action={isVisible ? 'created' : undefined}
+                  >
+                    {isVisible ? 'Shown to viewers' : 'Hidden from viewers'}
+                  </span>
+                </div>
+                <p className="cms-meta">
+                  {formatFileSize(cv.size)}
+                  {cv.updatedAt && ` · Updated ${dateFormat.format(new Date(cv.updatedAt))}`}
+                </p>
               </div>
-              <p className="cms-meta">
-                {formatFileSize(cv.size)}
-                {cv.updatedAt && ` · Updated ${dateFormat.format(new Date(cv.updatedAt))}`}
-              </p>
+            </div>
+            <div className="cms-cv-actions">
+              <button
+                type="button"
+                className="cms-btn"
+                disabled={busy || opening}
+                onClick={() => handleOpen(true)}
+              >
+                <ExternalLink size={16} /> Preview
+              </button>
+              <button
+                type="button"
+                className="cms-btn"
+                disabled={busy || opening}
+                onClick={() => handleOpen(false)}
+              >
+                <Download size={16} /> Download
+              </button>
+              <button
+                type="button"
+                className="cms-btn cms-primary"
+                disabled={busy}
+                onClick={() => input.current?.click()}
+              >
+                <Upload size={16} /> {busy ? 'Uploading…' : 'Replace PDF'}
+              </button>
+              <button
+                type="button"
+                className="cms-btn cms-history-clear"
+                disabled={busy}
+                onClick={() => {
+                  setError('')
+                  setConfirmRemove(true)
+                }}
+              >
+                <Trash2 size={16} /> Remove
+              </button>
             </div>
           </div>
-          <div className="cms-cv-actions">
-            {isDemo ? (
-              <>
-                <button
-                  type="button"
-                  className="cms-btn"
-                  disabled={busy}
-                  onClick={() => handleDemoOpen(true)}
-                >
-                  <ExternalLink size={16} /> Preview
-                </button>
-                <button
-                  type="button"
-                  className="cms-btn"
-                  disabled={busy}
-                  onClick={() => handleDemoOpen(false)}
-                >
-                  <Download size={16} /> Download
-                </button>
-              </>
-            ) : (
-              <>
-                <a
-                  className="cms-btn"
-                  href={cvDownloadHref(cv, { inline: true })}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <ExternalLink size={16} /> Preview
-                </a>
-                <a className="cms-btn" href={cvDownloadHref(cv)} download={cv.filename}>
-                  <Download size={16} /> Download
-                </a>
-              </>
-            )}
+
+          <div className="cms-cv-visibility">
+            <div className="cms-cv-visibility-copy">
+              <strong>Show CV on public portfolio</strong>
+              <p>
+                {isVisible
+                  ? 'Visitors can see Download CV buttons and download your PDF.'
+                  : 'Hidden from visitors. Your PDF stays saved here so you can turn it back on anytime.'}
+              </p>
+            </div>
             <button
               type="button"
-              className="cms-btn cms-primary"
+              role="switch"
+              aria-checked={isVisible}
+              className="cms-toggle-btn"
+              data-on={isVisible}
               disabled={busy}
-              onClick={() => input.current?.click()}
+              onClick={toggleVisibility}
             >
-              <Upload size={16} /> {busy ? 'Uploading…' : 'Replace PDF'}
-            </button>
-            <button
-              type="button"
-              className="cms-btn cms-history-clear"
-              disabled={busy}
-              onClick={() => {
-                setError('')
-                setConfirmRemove(true)
-              }}
-            >
-              <Trash2 size={16} /> Remove
+              {isVisible ? <Eye size={16} /> : <EyeOff size={16} />}
+              <span>{isVisible ? 'On · Shown' : 'Off · Hidden'}</span>
+              <span className="cms-toggle-track" aria-hidden="true" />
             </button>
           </div>
         </section>
@@ -192,8 +226,8 @@ export default function CvManager() {
       <section className="cms-panel cms-cv-upload" aria-labelledby="cms-cv-upload-title">
         <h2 id="cms-cv-upload-title">{cv.available ? 'Upload a new version' : 'Upload your CV'}</h2>
         <p className="cms-cv-copy">
-          Upload a PDF file (up to 3 MB). When a CV is uploaded, visitors can download it directly
-          from your public portfolio.
+          Upload a PDF file (up to 3 MB). You can turn public visibility on or off anytime without
+          removing the file.
         </p>
         <div
           className={`cms-dropzone ${dragging ? 'is-dragging' : ''}`}
@@ -238,8 +272,8 @@ export default function CvManager() {
           onClose={() => !busy && setConfirmRemove(false)}
         >
           <p className="cms-confirm">
-            “{cv.filename}” will be removed and the Download CV button will be hidden on your public
-            portfolio until you upload a new file.
+            “{cv.filename}” will be permanently deleted and the Download CV button will be hidden on
+            your public portfolio until you upload a new file.
           </p>
           {error && (
             <p className="cms-error" role="alert">

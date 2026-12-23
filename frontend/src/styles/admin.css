@@ -503,6 +503,11 @@
   border-color: var(--cms-danger-line);
   color: var(--cms-danger-ink);
 }
+.cms-badge-muted {
+  background: var(--cms-control);
+  border-color: var(--line-strong);
+  color: var(--muted);
+}
 .cms-history-section {
   font: 500 0.8125rem/1.4 var(--mono);
   color: var(--muted);
@@ -556,11 +561,91 @@
   padding: clamp(1.3rem, 3vw, 2rem);
 }
 .cms-cv-card {
+  display: grid;
+  gap: 1.25rem;
+}
+.cms-cv-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1.25rem;
   flex-wrap: wrap;
+}
+.cms-cv-visibility {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  flex-wrap: wrap;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.cms-cv-visibility-copy {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.cms-cv-visibility-copy strong {
+  font-weight: 600;
+}
+.cms-cv-visibility-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.cms-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  padding: 0.45rem 0.65rem 0.45rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--cms-control);
+  color: var(--muted);
+  font: 500 0.875rem/1 var(--mono);
+  transition:
+    background 0.18s,
+    border-color 0.18s,
+    color 0.18s;
+}
+.cms-toggle-btn:hover {
+  border-color: var(--cms-hover-line);
+  background: var(--cms-hover);
+  color: var(--text);
+}
+.cms-toggle-btn[data-on='true'] {
+  background: var(--cms-added-bg);
+  border-color: var(--cms-added-line);
+  color: var(--cms-added-ink);
+}
+.cms-toggle-track {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--cms-switch);
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.cms-toggle-track::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fafafa;
+  transition: transform 0.2s;
+}
+.cms-toggle-btn[data-on='true'] .cms-toggle-track {
+  background: var(--cms-added-ink);
+}
+.cms-toggle-btn[data-on='true'] .cms-toggle-track::before {
+  background: var(--panel);
+  transform: translateX(16px);
 }
 .cms-cv-file {
   display: flex;
@@ -1008,6 +1093,10 @@
   }
   .cms-cv-actions > * {
     flex: 1 1 auto;
+  }
+  .cms-toggle-btn {
+    width: 100%;
+    justify-content: space-between;
   }
   .cms-security-actions .cms-btn {
     width: 100%;

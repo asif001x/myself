@@ -1,4 +1,5 @@
 import { apiUrl } from './settings.js'
+import { fetchAdminCvBlob } from './index.js'
 
 export const MAX_CV_BYTES = 3 * 1024 * 1024
 
@@ -36,12 +37,7 @@ export async function readPdfAsBase64(file) {
   })
 }
 
-export async function openDemoCv(request, { inline = false } = {}) {
-  const { filename, data } = await request({ url: 'cv/download', method: 'GET' }).unwrap()
-  const binary = atob(data)
-  const bytes = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
-  const blob = new Blob([bytes], { type: 'application/pdf' })
+function presentPdfBlob(blob, filename, { inline = false } = {}) {
   const objectUrl = URL.createObjectURL(blob)
   if (inline) {
     window.open(objectUrl, '_blank', 'noopener,noreferrer')
@@ -54,4 +50,18 @@ export async function openDemoCv(request, { inline = false } = {}) {
     link.remove()
   }
   setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000)
+}
+
+export async function openDemoCv(request, { inline = false, admin = false } = {}) {
+  const url = admin ? 'cv/download?all=1' : 'cv/download'
+  const { filename, data } = await request({ url, method: 'GET' }).unwrap()
+  const binary = atob(data)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  presentPdfBlob(new Blob([bytes], { type: 'application/pdf' }), filename, { inline })
+}
+
+export async function openAdminCv(cv, { inline = false } = {}) {
+  const blob = await fetchAdminCvBlob({ inline })
+  presentPdfBlob(blob, cv?.filename || 'CV.pdf', { inline })
 }

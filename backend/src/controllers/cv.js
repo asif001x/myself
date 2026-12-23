@@ -32,37 +32,48 @@ function decodePdf(base64) {
   return buffer
 }
 
-export async function getCvMeta(_req, res) {
-  const cv = await Cv.findById(cvId, 'filename size updatedAt').lean()
-  if (!cv) return res.json({ available: false })
-  res.json({
-    available: true,
-    filename: cv.filename,
-    size: cv.size,
-    updatedAt: cv.updatedAt.toISOString(),
-  })
-}
+export const getCvMeta =
+  (includeHidden = false) =>
+  async (_req, res) => {
+    const cv = await Cv.findById(cvId, 'filename size visible updatedAt').lean()
+    if (!cv) return res.json({ available: false })
+    const visible = cv.visible !== false
+    if (!includeHidden && !visible) return res.json({ available: false })
+    res.json({
+      available: true,
+      ...(includeHidden && { visible }),
+      filename: cv.filename,
+      size: cv.size,
+      updatedAt: cv.updatedAt.toISOString(),
+    })
+  }
 
-export async function downloadCv(req, res) {
-  const cv = await Cv.findById(cvId, 'filename mimeType data')
-  if (!cv?.data) throw new HttpError(404, 'No CV has been uploaded yet.')
-  const bytes = Buffer.from(cv.data)
-  const disposition = req.query.inline === '1' ? 'inline' : 'attachment'
-  const safeName = sanitizeFilename(cv.filename)
-  res.set({
-    'Content-Type': 'application/pdf',
-    'Content-Length': String(bytes.length),
-    'Content-Disposition': `${disposition}; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(safeName)}`,
-    'Content-Security-Policy': "frame-ancestors 'none'",
-    'X-Content-Type-Options': 'nosniff',
-  })
-  res.send(bytes)
-}
+export const downloadCv =
+  (includeHidden = false) =>
+  async (req, res) => {
+    const cv = await Cv.findById(cvId, 'filename mimeType visible data')
+    if (!cv?.data) throw new HttpError(404, 'No CV has been uploaded yet.')
+    if (!includeHidden && cv.visible === false) {
+      throw new HttpError(404, 'CV is currently unavailable.')
+    }
+    const bytes = Buffer.from(cv.data)
+    const disposition = req.query.inline === '1' ? 'inline' : 'attachment'
+    const safeName = sanitizeFilename(cv.filename)
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Length': String(bytes.length),
+      'Content-Disposition': `${disposition}; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(safeName)}`,
+      'Content-Security-Policy': "frame-ancestors 'none'",
+      'X-Content-Type-Options': 'nosniff',
+    })
+    res.send(bytes)
+  }
 
 export async function uploadCv(req, res) {
   const filename = sanitizeFilename(req.validated.filename)
   const buffer = decodePdf(req.validated.data)
-  const existing = await Cv.findById(cvId, 'filename size').lean()
+  const existing = await Cv.findById(cvId, 'filename size visible').lean()
+  const visible = existing ? existing.visible !== false : true
   const updatedAt = new Date()
   await Cv.updateOne(
     { _id: cvId },
@@ -72,6 +83,7 @@ export async function uploadCv(req, res) {
         mimeType: 'application/pdf',
         size: buffer.length,
         data: buffer,
+        visible,
         updatedAt,
       },
     },
@@ -80,14 +92,36 @@ export async function uploadCv(req, res) {
   await touchPublicVersion()
   await recordActivity('cv', existing ? 'updated' : 'created', {
     before: existing,
-    after: { filename, size: buffer.length },
+    after: { filename, size: buffer.length, visible },
   })
   req.app.locals.events.publish('cv')
   res.json({
     available: true,
+    visible,
     filename,
     size: buffer.length,
     updatedAt: updatedAt.toISOString(),
+  })
+}
+
+export async function setCvVisibility(req, res) {
+  const existing = await Cv.findById(cvId, 'filename size visible updatedAt').lean()
+  if (!existing) throw new HttpError(404, 'No CV has been uploaded yet.')
+  const beforeVisible = existing.visible !== false
+  const nextVisible = req.validated.visible
+  await Cv.updateOne({ _id: cvId }, { $set: { visible: nextVisible } }, { runValidators: true })
+  await touchPublicVersion()
+  await recordActivity('cv', 'updated', {
+    before: { filename: existing.filename, size: existing.size, visible: beforeVisible },
+    after: { filename: existing.filename, size: existing.size, visible: nextVisible },
+  })
+  req.app.locals.events.publish('cv')
+  res.json({
+    available: true,
+    visible: nextVisible,
+    filename: existing.filename,
+    size: existing.size,
+    updatedAt: existing.updatedAt.toISOString(),
   })
 }
 

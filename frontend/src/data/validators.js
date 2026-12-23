@@ -50,6 +50,7 @@ export const cvUploadSchema = z.strictObject({
     .min(8, 'Please choose a valid PDF file.')
     .max(4_500_000, 'CV PDF must be 3 MB or smaller.'),
 })
+export const cvVisibilitySchema = z.strictObject({ visible: z.boolean() })
 export const schemas = {
   profile: z.strictObject({
     name: text(70),

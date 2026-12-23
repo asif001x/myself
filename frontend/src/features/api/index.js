@@ -12,6 +12,32 @@ function getToken() {
 }
 export const hasToken = () => Boolean(getToken())
 
+export async function fetchAdminCvBlob({ inline = false } = {}) {
+  const token = getToken()
+  if (!token) throw new Error('Please sign in again.')
+  const params = new URLSearchParams({ all: '1' })
+  if (inline) params.set('inline', '1')
+  const response = await fetch(`${apiUrl}/cv/download?${params.toString()}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (response.status === 401 && token === getToken()) {
+    logout()
+    throw new Error('Please sign in again.')
+  }
+  if (!response.ok) {
+    let message = 'Could not load the CV PDF.'
+    try {
+      const payload = await response.json()
+      if (payload?.message) message = payload.message
+    } catch {
+      // Keep generic message for non-JSON errors.
+    }
+    throw new Error(message)
+  }
+  return response.blob()
+}
+
 export function logout() {
   try {
     window.sessionStorage.removeItem(sessionKey)
@@ -37,7 +63,7 @@ function changedTypes({ url, method = 'GET' }) {
   if (url === 'auth/password') return ['history']
   if (url === 'backup' || url === 'reset') return [...contentTypes, 'history']
   if (url === 'history') return ['history']
-  if (url === 'cv') return ['cv', 'history']
+  if (url === 'cv' || url === 'cv/visibility') return ['cv', 'history']
   const resource = url.split('/')[0]
   if (method === 'POST' && resource === 'messages') return [resource]
   return [resource, 'history']

@@ -176,6 +176,14 @@ export function describeChange(resource, action, { before, after } = {}) {
       summary = 'Removed CV from portfolio'
     } else if (action === 'created') {
       summary = sizeText ? `Uploaded CV (${sizeText})` : 'Uploaded CV'
+    } else if (
+      typeof before?.visible === 'boolean' &&
+      typeof after?.visible === 'boolean' &&
+      before.visible !== after.visible &&
+      before.filename === after.filename &&
+      before.size === after.size
+    ) {
+      summary = after.visible ? 'Shown CV to public viewers' : 'Hidden CV from public viewers'
     } else {
       summary = sizeText ? `Replaced CV (${sizeText})` : 'Replaced CV'
     }

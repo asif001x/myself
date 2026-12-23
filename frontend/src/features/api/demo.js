@@ -7,6 +7,7 @@ import {
   changePasswordSchema,
   contactSchema,
   cvUploadSchema,
+  cvVisibilitySchema,
   loginSchema,
   schemas,
 } from '../../data/validators.js'
@@ -164,10 +165,28 @@ function run({ url, method = 'GET', body }, token, storage) {
   }
   if (url === 'cv' && method === 'GET') {
     const cv = readCv(storage)
-    if (!cv) return { data: { available: false } }
+    if (!cv || cv.visible === false) return { data: { available: false } }
     return { data: { available: true, filename: cv.filename, size: cv.size, updatedAt: cv.updatedAt } }
   }
+  if (url === 'cv?all=1' && method === 'GET') {
+    const cv = readCv(storage)
+    if (!cv) return { data: { available: false } }
+    return {
+      data: {
+        available: true,
+        visible: cv.visible !== false,
+        filename: cv.filename,
+        size: cv.size,
+        updatedAt: cv.updatedAt,
+      },
+    }
+  }
   if (url === 'cv/download' && method === 'GET') {
+    const cv = readCv(storage)
+    if (!cv || cv.visible === false) return fail(404, 'CV is currently unavailable.')
+    return { data: { filename: cv.filename, data: cv.data } }
+  }
+  if (url === 'cv/download?all=1' && method === 'GET') {
     const cv = readCv(storage)
     if (!cv) return fail(404, 'No CV has been uploaded yet.')
     return { data: { filename: cv.filename, data: cv.data } }
@@ -178,10 +197,12 @@ function run({ url, method = 'GET', body }, token, storage) {
     const decoded = decodePdfBase64(parsed.data.data)
     if (decoded.error) return decoded.error
     const existing = readCv(storage)
+    const visible = existing ? existing.visible !== false : true
     const next = {
       filename: sanitizeFilename(parsed.data.filename),
       size: decoded.size,
       data: decoded.cleaned,
+      visible,
       updatedAt: new Date().toISOString(),
     }
     storage.setItem(demoCvKey, JSON.stringify(next))
@@ -190,7 +211,35 @@ function run({ url, method = 'GET', body }, token, storage) {
       after: next,
     })
     return {
-      data: { available: true, filename: next.filename, size: next.size, updatedAt: next.updatedAt },
+      data: {
+        available: true,
+        visible: next.visible,
+        filename: next.filename,
+        size: next.size,
+        updatedAt: next.updatedAt,
+      },
+    }
+  }
+  if (url === 'cv/visibility' && method === 'PUT') {
+    const parsed = cvVisibilitySchema.safeParse(body)
+    if (!parsed.success) return invalid(parsed.error)
+    const existing = readCv(storage)
+    if (!existing) return fail(404, 'No CV has been uploaded yet.')
+    const beforeVisible = existing.visible !== false
+    const next = { ...existing, visible: parsed.data.visible }
+    storage.setItem(demoCvKey, JSON.stringify(next))
+    appendHistory(storage, 'cv', 'updated', {
+      before: { filename: existing.filename, size: existing.size, visible: beforeVisible },
+      after: { filename: next.filename, size: next.size, visible: next.visible },
+    })
+    return {
+      data: {
+        available: true,
+        visible: next.visible,
+        filename: next.filename,
+        size: next.size,
+        updatedAt: next.updatedAt,
+      },
     }
   }
   if (url === 'cv' && method === 'DELETE') {

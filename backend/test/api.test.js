@@ -92,7 +92,10 @@ test('admin sign-in and protected operations', async () => {
   await request('/history', { method: 'DELETE', status: 401 })
   await request('/auth/password', { method: 'PUT', body: {}, status: 401 })
   await request('/cv', { method: 'PUT', body: {}, status: 401 })
+  await request('/cv/visibility', { method: 'PUT', body: {}, status: 401 })
   await request('/cv', { method: 'DELETE', status: 401 })
+  await request('/cv?all=1', { status: 401 })
+  await request('/cv/download?all=1', { status: 401 })
   await request('/reset', { method: 'POST', status: 401 })
   await request('/profile', { method: 'PUT', body: {}, status: 401 })
   await request('/backup', { method: 'PUT', body: {}, status: 401 })
@@ -377,12 +380,14 @@ test('CV upload, public metadata & PDF download, replace, delete, and history lo
     body: { filename: '../My Resume (2026).pdf', data: pdfBytes.toString('base64') },
   })
   assert.equal(uploaded.available, true)
+  assert.equal(uploaded.visible, true)
   assert.equal(uploaded.filename, 'My Resume (2026).pdf')
   assert.equal(uploaded.size, pdfBytes.length)
   assert.ok(Number.isFinite(Date.parse(uploaded.updatedAt)))
 
+  const { visible: _visible, ...publicExpected } = uploaded
   const publicMeta = await request('/cv')
-  assert.deepEqual(publicMeta, uploaded)
+  assert.deepEqual(publicMeta, publicExpected)
 
   const downloadRes = await fetch(url + '/cv/download')
   assert.equal(downloadRes.status, 200)
@@ -395,12 +400,38 @@ test('CV upload, public metadata & PDF download, replace, delete, and history lo
   assert.equal(inlineRes.status, 200)
   assert.match(inlineRes.headers.get('content-disposition'), /^inline;/)
 
+  // Hide CV from public viewers while keeping admin access intact.
+  const hidden = await request('/cv/visibility', {
+    method: 'PUT',
+    auth: true,
+    body: { visible: false },
+  })
+  assert.equal(hidden.visible, false)
+  assert.deepEqual(await request('/cv'), { available: false })
+  await request('/cv/download', { status: 404 })
+  assert.equal((await request('/cv?all=1', { auth: true })).visible, false)
+  const adminHiddenDownload = await fetch(url + '/cv/download?all=1', {
+    headers: { Authorization: 'Bearer ' + token },
+  })
+  assert.equal(adminHiddenDownload.status, 200)
+
+  // Replacing while hidden keeps it hidden until turned back on.
   const pdfBytesV2 = Buffer.from('%PDF-1.7\n% Updated version\n%%EOF\n')
-  await request('/cv', {
+  const replaced = await request('/cv', {
     method: 'PUT',
     auth: true,
     body: { filename: 'Updated_CV', data: pdfBytesV2.toString('base64') },
   })
+  assert.equal(replaced.visible, false)
+  assert.deepEqual(await request('/cv'), { available: false })
+
+  // Turn visibility back on for public viewers.
+  const shown = await request('/cv/visibility', {
+    method: 'PUT',
+    auth: true,
+    body: { visible: true },
+  })
+  assert.equal(shown.visible, true)
   assert.equal((await request('/cv')).filename, 'Updated_CV.pdf')
 
   await request('/cv', { method: 'DELETE', auth: true })
@@ -408,9 +439,11 @@ test('CV upload, public metadata & PDF download, replace, delete, and history lo
   await request('/cv/download', { status: 404 })
 
   const history = await request('/history', { auth: true })
-  assert.equal(history.length, 3)
+  assert.equal(history.length, 5)
   assert.equal(history[0].resource, 'cv')
   assert.equal(history[0].action, 'deleted')
-  assert.equal(history[1].action, 'updated')
-  assert.equal(history[2].action, 'created')
+  assert.equal(history[1].summary, 'Shown CV to public viewers')
+  assert.equal(history[2].action, 'updated')
+  assert.equal(history[3].summary, 'Hidden CV from public viewers')
+  assert.equal(history[4].action, 'created')
 })
