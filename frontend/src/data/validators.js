@@ -32,6 +32,24 @@ export const contactSchema = z.strictObject({
   message: text(4000),
 })
 export const loginSchema = z.strictObject({ email, password: z.string().min(1).max(256) })
+export const changePasswordSchema = z.strictObject({
+  currentPassword: z.string().min(1, 'Please enter your current password.').max(256),
+  newPassword: z
+    .string()
+    .min(8, 'New password must be at least 8 characters.')
+    .max(128, 'New password must be 128 characters or fewer.')
+    .refine(
+      (value) => value.trim().length >= 8,
+      'New password must contain at least 8 non-space characters.',
+    ),
+})
+export const cvUploadSchema = z.strictObject({
+  filename: text(180),
+  data: z
+    .string()
+    .min(8, 'Please choose a valid PDF file.')
+    .max(4_500_000, 'CV PDF must be 3 MB or smaller.'),
+})
 export const schemas = {
   profile: z.strictObject({
     name: text(70),

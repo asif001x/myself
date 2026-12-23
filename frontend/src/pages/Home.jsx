@@ -94,7 +94,7 @@ function Timeline({ id, title, items, Icon }) {
 }
 
 const ids = ['home', ...sections.map((i) => i.toLowerCase())]
-function Portfolio({ p, projects, experience, education, blogs, articles }) {
+function Portfolio({ p, projects, experience, education, blogs, articles, cv }) {
   const [current, setCurrent] = useState(0)
   useEffect(() => {
     document.title = p.name + ' · Full-Stack Web & Mobile Developer'
@@ -129,17 +129,17 @@ function Portfolio({ p, projects, experience, education, blogs, articles }) {
       <a className="skip" href="#home">
         Skip to main content
       </a>
-      <Navbar name={p.name} current={current} />
+      <Navbar name={p.name} current={current} cv={cv} />
       <Rail current={current} />
       <main>
-        <Hero p={p} />
+        <Hero p={p} cv={cv} />
         <About p={p} />
         <Projects p={p} items={projects} />
         <Timeline title="Experience" id="experience" items={experience} Icon={BriefcaseBusiness} />
         <Timeline title="Education" id="education" items={education} Icon={GraduationCap} />
         <Blog items={blogs} />
         <Journal items={articles} />
-        <Contact p={p} />
+        <Contact p={p} cv={cv} />
       </main>
       <Footer p={p} />
     </div>
@@ -154,6 +154,7 @@ export default function Home() {
     useDataQuery('blogs'),
     useDataQuery('articles'),
   ]
+  const { data: cv } = useDataQuery('cv')
   const failure = queries.find((q) => q.error && !q.data)
   if (failure)
     return (
@@ -171,5 +172,5 @@ export default function Home() {
       </div>
     )
   const [p, projects, experience, education, blogs, articles] = queries.map((q) => q.data)
-  return <Portfolio {...{ p, projects, experience, education, blogs, articles }} />
+  return <Portfolio {...{ p, projects, experience, education, blogs, articles, cv }} />
 }

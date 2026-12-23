@@ -34,6 +34,9 @@ test('anonymous users can read public content only and sessions expire', async (
     assert.equal((await visitor(path)).error.status, 401)
   }
   assert.equal((await visitor('history', 'DELETE')).error.status, 401)
+  assert.equal((await visitor('auth/password', 'PUT', {})).error.status, 401)
+  assert.equal((await visitor('cv', 'PUT', {})).error.status, 401)
+  assert.equal((await visitor('cv', 'DELETE')).error.status, 401)
   assert.equal((await visitor('projects', 'POST', {})).error.status, 401)
   assert.equal((await visitor('reset', 'POST')).error.status, 401)
   assert.equal((await demoRequest({ url: 'messages' }, 'demo-1', storage)).error.status, 401)
@@ -214,4 +217,36 @@ test('demo change history records admin edits with timestamps and ignores public
   for (const entry of history) assert.ok(Number.isFinite(Date.parse(entry.createdAt)))
   assert.ok((await admin('history', 'DELETE')).data.ok)
   assert.deepEqual((await admin('history')).data, [])
+})
+
+test('demo password change and CV upload, public download and removal', async () => {
+  const { visitor, admin } = await setup()
+  assert.equal(
+    (await admin('auth/password', 'PUT', { currentPassword: 'wrong', newPassword: 'NewDemoPassword!9' }))
+      .error.status,
+    400,
+  )
+  const changed = await admin('auth/password', 'PUT', {
+    currentPassword: demoLogin.password,
+    newPassword: 'NewDemoPassword!9',
+  })
+  assert.ok(changed.data.token)
+  assert.equal((await visitor('auth/login', 'POST', demoLogin)).error.status, 401)
+  assert.ok(
+    (await visitor('auth/login', 'POST', { ...demoLogin, password: 'NewDemoPassword!9' })).data.token,
+  )
+
+  assert.deepEqual((await visitor('cv')).data, { available: false })
+  assert.equal(
+    (await admin('cv', 'PUT', { filename: 'bad.pdf', data: btoa('not-a-pdf') })).error.status,
+    400,
+  )
+  const pdf = btoa('%PDF-1.4\n%%EOF\n')
+  const saved = await admin('cv', 'PUT', { filename: 'Portfolio_CV.pdf', data: pdf })
+  assert.equal(saved.data.available, true)
+  assert.equal(saved.data.filename, 'Portfolio_CV.pdf')
+  assert.equal((await visitor('cv')).data.filename, 'Portfolio_CV.pdf')
+  assert.equal((await visitor('cv/download')).data.data, pdf)
+  assert.ok((await admin('cv', 'DELETE')).data.ok)
+  assert.deepEqual((await visitor('cv')).data, { available: false })
 })

@@ -1,7 +1,7 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import { apiUrl, contentTypes, isDemo, sessionKey, signalKey } from './settings.js'
 
-export { isDemo, demoLogin } from './settings.js'
+export { apiUrl, isDemo, demoLogin } from './settings.js'
 
 function getToken() {
   try {
@@ -34,8 +34,10 @@ function failed(message) {
 
 function changedTypes({ url, method = 'GET' }) {
   if (method === 'GET' || url === 'auth/login') return []
+  if (url === 'auth/password') return ['history']
   if (url === 'backup' || url === 'reset') return [...contentTypes, 'history']
   if (url === 'history') return ['history']
+  if (url === 'cv') return ['cv', 'history']
   const resource = url.split('/')[0]
   if (method === 'POST' && resource === 'messages') return [resource]
   return [resource, 'history']
@@ -44,6 +46,7 @@ function changedTypes({ url, method = 'GET' }) {
 async function baseQuery(request, context, extraOptions) {
   const token = getToken()
   const login = request.url === 'auth/login'
+  const passwordChange = request.url === 'auth/password' && request.method === 'PUT'
   let result
   // Keep the environment check inline so Vite can exclude demo code and
   // embedded seed data entirely from builds targeting the Express API.
@@ -52,7 +55,10 @@ async function baseQuery(request, context, extraOptions) {
     result = await demoRequest(request, token)
   } else {
     const publicRead =
-      request.method === 'GET' && contentTypes.includes(request.url) && request.url !== 'messages'
+      request.method === 'GET' &&
+      ((contentTypes.includes(request.url) && request.url !== 'messages') ||
+        request.url === 'cv' ||
+        request.url === 'cv/download')
     const contact = request.method === 'POST' && request.url === 'messages'
     const headers =
       token && !login && !publicRead && !contact ? { Authorization: `Bearer ${token}` } : {}
@@ -72,7 +78,7 @@ async function baseQuery(request, context, extraOptions) {
     return failed('The server could not process this request. Please try again.')
   }
 
-  if (login) {
+  if (login || passwordChange) {
     if (!result.data?.token) return failed('The server did not return a session.')
     try {
       window.sessionStorage.setItem(sessionKey, result.data.token)
@@ -80,7 +86,7 @@ async function baseQuery(request, context, extraOptions) {
       return failed('Allow session storage in your browser to sign in.')
     }
     // Avoid putting the token in the Redux cache.
-    return { data: { email: result.data.email } }
+    result = { data: { email: result.data.email } }
   }
 
   // Demo writes already emit a storage event. In API mode notify other tabs
@@ -99,7 +105,7 @@ async function baseQuery(request, context, extraOptions) {
 export const api = createApi({
   reducerPath: 'portfolioApi',
   baseQuery,
-  tagTypes: [...contentTypes, 'history'],
+  tagTypes: [...contentTypes, 'cv', 'history'],
   refetchOnFocus: true,
   refetchOnReconnect: true,
   endpoints: (builder) => ({

@@ -5,7 +5,17 @@ const activitySchema = new Schema(
     resource: {
       type: String,
       required: true,
-      enum: ['profile', 'projects', 'experience', 'education', 'blogs', 'articles', 'messages'],
+      enum: [
+        'profile',
+        'projects',
+        'experience',
+        'education',
+        'blogs',
+        'articles',
+        'messages',
+        'cv',
+        'security',
+      ],
     },
     action: {
       type: String,

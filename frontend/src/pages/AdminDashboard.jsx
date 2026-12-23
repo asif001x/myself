@@ -5,8 +5,10 @@ import GlassModal from '../components/ui/GlassModal'
 import ThemeToggle from '../components/ui/ThemeToggle'
 import { describeError, queryFor, sections } from './admin/collections'
 import ChangeHistory from './admin/ChangeHistory'
+import CvManager from './admin/CvManager'
 import Editor from './admin/Editor'
 import Records from './admin/Records'
+import Security from './admin/Security'
 import '../styles/admin.css'
 
 function MenuLinks({ active, navigate, unread }) {
@@ -179,6 +181,10 @@ export default function AdminDashboard({ onLogout }) {
         </div>
         {active === 'overview' ? (
           <Overview navigate={navigate} />
+        ) : active === 'cv' ? (
+          <CvManager />
+        ) : active === 'security' ? (
+          <Security />
         ) : (
           <Manager key={active} resource={active} onDirtyChange={setDirty} />
         )}

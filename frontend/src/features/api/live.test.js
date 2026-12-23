@@ -7,7 +7,7 @@ test('only public collections refresh after SSE events and reconnects', () => {
   const win = new EventTarget()
   const streams = []
   const refreshed = []
-  const publicTypes = contentTypes.filter((name) => name !== 'messages')
+  const publicTypes = [...contentTypes.filter((name) => name !== 'messages'), 'cv']
   win.EventSource = class {
     constructor(url) {
       this.url = url
@@ -67,7 +67,7 @@ test('serverless updates skip hidden tabs, ignore unchanged tokens and never ref
   win.document.hidden = false
   await tick()
   await tick()
-  assert.deepEqual(changes, [contentTypes.filter((type) => type !== 'messages')])
+  assert.deepEqual(changes, [[...contentTypes.filter((type) => type !== 'messages'), 'cv']])
   stop()
   assert.equal(tick, null)
 })

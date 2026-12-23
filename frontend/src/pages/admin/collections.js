@@ -1,9 +1,11 @@
 import {
   BriefcaseBusiness,
+  FileDown,
   FileText,
   FolderKanban,
   GraduationCap,
   Inbox,
+  KeyRound,
   LayoutDashboard,
   NotebookPen,
   UserRound,
@@ -42,6 +44,8 @@ export const sections = {
     detail: 'venue',
   },
   messages: { title: 'Inbox', item: 'message', icon: Inbox, main: 'subject', detail: 'email' },
+  cv: { title: 'CV / Resume', icon: FileDown },
+  security: { title: 'Password & Security', icon: KeyRound },
 }
 
 export function queryFor(key) {

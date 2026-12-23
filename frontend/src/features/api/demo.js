@@ -2,10 +2,25 @@
 // security boundary. In API mode the server handles identity and persistence.
 import seed from '../../data/seed.json' with { type: 'json' }
 import { describeChange } from '../../data/activity.js'
-import { backupSchema, contactSchema, loginSchema, schemas } from '../../data/validators.js'
-import { contentTypes, demoDataKey, demoHistoryKey, demoLogin } from './settings.js'
+import {
+  backupSchema,
+  changePasswordSchema,
+  contactSchema,
+  cvUploadSchema,
+  loginSchema,
+  schemas,
+} from '../../data/validators.js'
+import {
+  contentTypes,
+  demoCvKey,
+  demoDataKey,
+  demoHistoryKey,
+  demoLogin,
+  demoPasswordKey,
+} from './settings.js'
 
 const MAX_HISTORY = 200
+const MAX_CV_BYTES = 3 * 1024 * 1024
 const fail = (status, message) => ({ error: { status, data: { message } } })
 const missing = () => fail(404, 'The requested item could not be found.')
 const success = () => ({ data: { ok: true } })
@@ -50,6 +65,47 @@ function appendHistory(storage, resource, action, detail) {
   }
 }
 
+function sanitizeFilename(raw) {
+  const base = String(raw || 'CV.pdf')
+    .split(/[/\\]/)
+    .pop()
+    .replace(/[^\w.\- ()]/g, '_')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const stem = base.replace(/\.pdf$/i, '').slice(0, 100).trim() || 'CV'
+  return `${stem}.pdf`
+}
+
+function decodePdfBase64(base64) {
+  const cleaned = String(base64 || '').replace(/\s+/g, '')
+  if (!cleaned || !/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned) || cleaned.length % 4 !== 0) {
+    return { error: fail(400, 'Invalid PDF file encoding.') }
+  }
+  const binary = atob(cleaned)
+  if (!binary.length) return { error: fail(400, 'The PDF file is empty.') }
+  if (binary.length > MAX_CV_BYTES) return { error: fail(413, 'CV PDF must be 3 MB or smaller.') }
+  if (!binary.startsWith('%PDF-')) return { error: fail(400, 'Please upload a valid PDF file.') }
+  return { cleaned, size: binary.length }
+}
+
+function readCv(storage) {
+  const text = storage.getItem(demoCvKey)
+  if (!text) return null
+  try {
+    const parsed = JSON.parse(text)
+    if (parsed && typeof parsed.filename === 'string' && typeof parsed.data === 'string') {
+      return parsed
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+function currentPassword(storage) {
+  return storage.getItem(demoPasswordKey) || demoLogin.password
+}
+
 function write(storage, dataset) {
   const checked = backupSchema.safeParse(dataset)
   if (!checked.success) return invalid(checked.error)
@@ -75,7 +131,7 @@ function run({ url, method = 'GET', body }, token, storage) {
     if (!login.success) return invalid(login.error)
     if (
       login.data.email.toLowerCase() !== demoLogin.email ||
-      login.data.password !== demoLogin.password
+      login.data.password !== currentPassword(storage)
     ) {
       return fail(401, 'Email or password is incorrect.')
     }
@@ -83,7 +139,9 @@ function run({ url, method = 'GET', body }, token, storage) {
   }
 
   const [key, id, extra] = url.split('/')
-  const isPublicRead = method === 'GET' && contentTypes.includes(url) && url !== 'messages'
+  const isPublicRead =
+    method === 'GET' &&
+    ((contentTypes.includes(url) && url !== 'messages') || url === 'cv' || url === 'cv/download')
   const isContact = method === 'POST' && url === 'messages'
   const signedIn = /^demo-\d+$/.test(token) && Number(token.slice(5)) > Date.now()
   if (!isPublicRead && !isContact && !signedIn) {
@@ -91,6 +149,56 @@ function run({ url, method = 'GET', body }, token, storage) {
   }
 
   if (url === 'auth/me' && method === 'GET') return { data: { email: demoLogin.email } }
+  if (url === 'auth/password' && method === 'PUT') {
+    const parsed = changePasswordSchema.safeParse(body)
+    if (!parsed.success) return invalid(parsed.error)
+    if (parsed.data.currentPassword !== currentPassword(storage)) {
+      return fail(400, 'Current password is incorrect.')
+    }
+    if (parsed.data.currentPassword === parsed.data.newPassword) {
+      return fail(400, 'New password must be different from your current password.')
+    }
+    storage.setItem(demoPasswordKey, parsed.data.newPassword)
+    appendHistory(storage, 'security', 'updated', {})
+    return { data: { token: `demo-${Date.now() + 8 * 3600000}`, email: demoLogin.email } }
+  }
+  if (url === 'cv' && method === 'GET') {
+    const cv = readCv(storage)
+    if (!cv) return { data: { available: false } }
+    return { data: { available: true, filename: cv.filename, size: cv.size, updatedAt: cv.updatedAt } }
+  }
+  if (url === 'cv/download' && method === 'GET') {
+    const cv = readCv(storage)
+    if (!cv) return fail(404, 'No CV has been uploaded yet.')
+    return { data: { filename: cv.filename, data: cv.data } }
+  }
+  if (url === 'cv' && method === 'PUT') {
+    const parsed = cvUploadSchema.safeParse(body)
+    if (!parsed.success) return invalid(parsed.error)
+    const decoded = decodePdfBase64(parsed.data.data)
+    if (decoded.error) return decoded.error
+    const existing = readCv(storage)
+    const next = {
+      filename: sanitizeFilename(parsed.data.filename),
+      size: decoded.size,
+      data: decoded.cleaned,
+      updatedAt: new Date().toISOString(),
+    }
+    storage.setItem(demoCvKey, JSON.stringify(next))
+    appendHistory(storage, 'cv', existing ? 'updated' : 'created', {
+      before: existing,
+      after: next,
+    })
+    return {
+      data: { available: true, filename: next.filename, size: next.size, updatedAt: next.updatedAt },
+    }
+  }
+  if (url === 'cv' && method === 'DELETE') {
+    const existing = readCv(storage)
+    storage.removeItem?.(demoCvKey)
+    if (existing) appendHistory(storage, 'cv', 'deleted', { before: existing })
+    return success()
+  }
   if (url === 'history' && method === 'GET') return { data: readHistory(storage) }
   if (url === 'history' && method === 'DELETE') {
     storage.removeItem?.(demoHistoryKey)
@@ -173,8 +281,9 @@ export async function demoRequest(request, token, storage) {
     if (error.name === 'SecurityError') {
       if (
         (request.method ?? 'GET') === 'GET' &&
-        contentTypes.includes(request.url) &&
-        request.url !== 'messages'
+        ((contentTypes.includes(request.url) && request.url !== 'messages') ||
+          request.url === 'cv' ||
+          request.url === 'cv/download')
       ) {
         return run(request, token, { getItem: () => null })
       }

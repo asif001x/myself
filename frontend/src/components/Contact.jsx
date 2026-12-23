@@ -3,10 +3,11 @@ import { Copy, Github, Linkedin, Mail, Send } from 'lucide-react'
 import { useToast } from './ui/Toast'
 import { Section, Reveal } from './ui/Section'
 import SpotlightButton from './ui/SpotlightButton'
+import CvDownload from './CvDownload'
 import { contactSchema } from '../data/validators'
 import { isDemo, useRequestMutation } from '../features/api'
 
-export default function Contact({ p }) {
+export default function Contact({ p, cv }) {
   const [request, { isLoading }] = useRequestMutation()
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
@@ -71,6 +72,7 @@ export default function Contact({ p }) {
               <Linkedin size={19} />
               LinkedIn
             </a>
+            <CvDownload cv={cv} variant="link" />
           </div>
         </Reveal>
         <form

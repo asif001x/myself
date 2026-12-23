@@ -56,6 +56,10 @@ export async function readCollection(key) {
   return data[key]
 }
 
+export async function touchPublicVersion() {
+  await Portfolio.updateOne({ _id: portfolioId }, { $set: { publicVersion: randomUUID() } })
+}
+
 // Read just one field. Updating it and the exact JSON byte count under one
 // revision guard prevents simultaneous contact requests overwriting each other.
 // The callback must be pure because a conflict can cause it to run again.

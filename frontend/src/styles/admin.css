@@ -545,6 +545,117 @@
   padding: 0.95rem clamp(1.3rem, 3vw, 2rem);
 }
 
+/* CV manager and security */
+.cms-cv {
+  display: grid;
+  gap: 1.25rem;
+}
+.cms-cv-card,
+.cms-cv-upload,
+.cms-security {
+  padding: clamp(1.3rem, 3vw, 2rem);
+}
+.cms-cv-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+.cms-cv-file {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+.cms-cv-badge {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--cms-tint);
+  border: 1px solid var(--cms-flag-line);
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.cms-cv-details {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.cms-cv-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.cms-cv-details p {
+  margin: 0;
+}
+.cms-cv-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.cms-cv-copy {
+  margin: 0.5rem 0 1.4rem;
+  color: var(--muted);
+}
+.cms-dropzone {
+  display: grid;
+  justify-items: center;
+  gap: 0.65rem;
+  padding: clamp(1.8rem, 4vw, 2.8rem) 1.25rem;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 12px;
+  background: var(--cms-tint);
+  text-align: center;
+  transition:
+    border-color 0.18s,
+    background 0.18s;
+}
+.cms-dropzone svg {
+  color: var(--gold);
+}
+.cms-dropzone span {
+  color: var(--muted);
+  font: 400 0.8125rem/1.4 var(--mono);
+  margin-bottom: 0.45rem;
+}
+.cms-dropzone.is-dragging {
+  border-color: var(--gold);
+  background: var(--cms-active);
+}
+.cms-cv-error {
+  margin: 1rem 0 0;
+}
+.cms-security {
+  max-width: 38rem;
+}
+.cms-security-head p {
+  margin: 0.55rem 0 0;
+  color: var(--muted);
+}
+.cms-security-form {
+  display: grid;
+  gap: 1.15rem;
+  margin-top: 1.6rem;
+}
+.cms-security-actions {
+  justify-content: flex-start;
+}
+.cms-success {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--cms-added-ink);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
 /* Data lists */
 .cms-tools {
   display: flex;
@@ -891,6 +1002,15 @@
   }
   .cms-history-foot {
     padding: 0.9rem 1rem;
+  }
+  .cms-cv-actions {
+    width: 100%;
+  }
+  .cms-cv-actions > * {
+    flex: 1 1 auto;
+  }
+  .cms-security-actions .cms-btn {
+    width: 100%;
   }
   .cms-tools {
     gap: 0.65rem;

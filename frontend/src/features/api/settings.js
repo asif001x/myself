@@ -6,6 +6,8 @@ export const demoLogin = isDemo ? { email: 'admin@example.com', password: 'Portf
 
 export const demoDataKey = 'portfolio:demo:v1'
 export const demoHistoryKey = 'portfolio:demo:history:v1'
+export const demoCvKey = 'portfolio:demo:cv:v1'
+export const demoPasswordKey = 'portfolio:demo:password:v1'
 export const sessionKey = `portfolio:session:${apiUrl || 'demo'}`
 export const signalKey = `portfolio:changed:${apiUrl}`
 export const contentTypes = [

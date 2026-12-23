@@ -4,6 +4,7 @@ import { api } from '../features/api/index.js'
 import {
   apiUrl,
   contentTypes,
+  demoCvKey,
   demoDataKey,
   demoHistoryKey,
   isDemo,
@@ -11,7 +12,7 @@ import {
 } from '../features/api/settings.js'
 import { subscribeToChanges } from '../features/api/live.js'
 
-const cacheTags = [...contentTypes, 'history']
+const cacheTags = [...contentTypes, 'cv', 'history']
 
 const store = configureStore({
   // Mutation arguments may include a password or contact details.
@@ -21,7 +22,10 @@ const store = configureStore({
 })
 
 function handleStorage({ key, newValue }) {
-  if (isDemo && (key === demoDataKey || key === demoHistoryKey || key === null)) {
+  if (
+    isDemo &&
+    (key === demoDataKey || key === demoHistoryKey || key === demoCvKey || key === null)
+  ) {
     store.dispatch(api.util.invalidateTags(cacheTags))
   } else if (!isDemo && key === signalKey && newValue) {
     try {

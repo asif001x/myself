@@ -3,6 +3,7 @@ import { useReducedMotion } from 'framer-motion'
 import { Mail, PanelsTopLeft, Terminal, Minus, Plus, Pause, Play, Mouse } from 'lucide-react'
 import HeroScene3D from './three/HeroScene3D'
 import SpotlightButton from './ui/SpotlightButton'
+import CvDownload from './CvDownload'
 import { Socials } from './Footer'
 const seedHeadline = 'I build fast, resilient web platforms & mobile apps from schema to deployment.'
 
@@ -43,7 +44,7 @@ function Snapshot({ p }) {
     </aside>
   )
 }
-export default function Hero({ p }) {
+export default function Hero({ p, cv }) {
   const [paused, setPaused] = useState(false)
   const reduce = useReducedMotion()
   const [status, ...place] = p.status.split(' · ')
@@ -78,6 +79,7 @@ export default function Hero({ p }) {
             <SpotlightButton href="#contact" className="secondary">
               <Mail size={18} /> Contact Me
             </SpotlightButton>
+            <CvDownload cv={cv} variant="hero" />
           </div>
         </div>
         <div className="hero-art">

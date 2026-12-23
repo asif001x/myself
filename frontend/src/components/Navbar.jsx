@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import ThemeToggle from './ui/ThemeToggle'
+import CvDownload from './CvDownload'
 import { motion } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
 
@@ -33,7 +34,7 @@ export function Rail({ current }) {
   )
 }
 
-export default function Navbar({ name, current }) {
+export default function Navbar({ name, current, cv }) {
   const [open, setOpen] = useState(false)
   const toggle = useRef(null)
   useEffect(() => {
@@ -85,6 +86,7 @@ export default function Navbar({ name, current }) {
           ))}
         </nav>
         <div className="nav-tools">
+          <CvDownload cv={cv} variant="nav" />
           <ThemeToggle />
         </div>
       </div>

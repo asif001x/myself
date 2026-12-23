@@ -139,6 +139,7 @@ footer > .shell {
 .scroll-hint:hover,
 .motion-control:hover,
 .contact-links a:hover,
+.cv-contact-link:hover,
 .project-buttons :is(button, a):hover {
   color: var(--gold);
 }
@@ -153,6 +154,33 @@ footer > .shell {
   inset: 0;
   background: var(--gold-wash);
   border: 1px solid var(--gold-line);
+}
+.cv-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--nav-control);
+  background: var(--control-bg);
+  color: var(--text);
+  font: 600 0.84rem/1 var(--body);
+  letter-spacing: -0.015em;
+  flex-shrink: 0;
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background 0.2s;
+}
+.cv-nav-btn svg {
+  color: var(--gold);
+}
+.cv-nav-btn:hover {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: var(--gold-wash);
 }
 .nav-toggle,
 .nav-shade {
@@ -387,6 +415,7 @@ footer > .shell {
 .byline span,
 .contact-links > div,
 .contact-links a,
+.cv-contact-link,
 .journal-meta,
 .tags {
   display: flex;
@@ -475,7 +504,8 @@ footer > .shell {
 .facts svg,
 .capabilities svg,
 .journal-meta svg,
-.contact-links a svg {
+.contact-links a svg,
+.cv-contact-link svg {
   color: var(--gold);
 }
 .tech-title {
@@ -951,7 +981,8 @@ footer > .shell {
   margin-top: 34px;
 }
 .contact-links > div,
-.contact-links a {
+.contact-links a,
+.cv-contact-link {
   gap: 14px;
   min-height: 32px;
 }
@@ -1426,6 +1457,13 @@ footer .brand {
 @media (max-width: 400px) {
   .nav-inner, .nav-tools {
     gap: 7px;
+  }
+  .cv-nav-btn {
+    width: 38px;
+    padding: 0;
+  }
+  .cv-nav-btn span {
+    display: none;
   }
   .nav-inner .brand {
     font-size: 1.1rem;

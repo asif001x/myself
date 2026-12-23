@@ -1,6 +1,6 @@
 import { contentTypes } from './settings.js'
 
-const publicTypes = contentTypes.filter((name) => name !== 'messages')
+const publicTypes = [...contentTypes.filter((name) => name !== 'messages'), 'cv']
 
 // Function instances are short-lived and do not share an EventSource client
 // list. Check one small, public change token while the page is visible.

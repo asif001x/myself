@@ -90,6 +90,9 @@ test('admin sign-in and protected operations', async () => {
     await request(endpoint, { status: 401 })
   }
   await request('/history', { method: 'DELETE', status: 401 })
+  await request('/auth/password', { method: 'PUT', body: {}, status: 401 })
+  await request('/cv', { method: 'PUT', body: {}, status: 401 })
+  await request('/cv', { method: 'DELETE', status: 401 })
   await request('/reset', { method: 'POST', status: 401 })
   await request('/profile', { method: 'PUT', body: {}, status: 401 })
   await request('/backup', { method: 'PUT', body: {}, status: 401 })
@@ -236,6 +239,7 @@ test('re-seeding changes credentials, revokes existing tokens and retains all co
   await seedDatabase(next.email, next.password)
   await request('/auth/me', { auth: true, status: 401 })
   ;({ token } = await request('/auth/login', { method: 'POST', body: next }))
+  credentials.password = next.password
   assert.deepEqual(await request('/backup', { auth: true }), original)
 })
 
@@ -310,4 +314,103 @@ test('admin change history logs edits with timestamps, ignores public messages, 
 
   await request('/history', { method: 'DELETE', auth: true })
   assert.deepEqual(await request('/history', { auth: true }), [])
+})
+
+test('admin password change rotates session, rejects old credentials and logs history', async () => {
+  await request('/history', { method: 'DELETE', auth: true })
+  const oldToken = token
+  await request('/auth/password', {
+    method: 'PUT',
+    auth: true,
+    body: { currentPassword: 'wrong-password', newPassword: 'NewSecurePassword!99' },
+    status: 400,
+  })
+  await request('/auth/password', {
+    method: 'PUT',
+    auth: true,
+    body: { currentPassword: credentials.password, newPassword: 'short' },
+    status: 400,
+  })
+  await request('/auth/password', {
+    method: 'PUT',
+    auth: true,
+    body: { currentPassword: credentials.password, newPassword: credentials.password },
+    status: 400,
+  })
+  const nextPassword = randomBytes(20).toString('hex')
+  const rotated = await request('/auth/password', {
+    method: 'PUT',
+    auth: true,
+    body: { currentPassword: credentials.password, newPassword: nextPassword },
+  })
+  assert.ok(rotated.token && rotated.token !== oldToken)
+  // Old session must be revoked immediately.
+  await request('/auth/me', { auth: true, status: 401 })
+  // Update active test token & credentials.
+  token = rotated.token
+  credentials.password = nextPassword
+  assert.deepEqual(await request('/auth/me', { auth: true }), { email: credentials.email })
+  const loginRes = await request('/auth/login', { method: 'POST', body: credentials })
+  token = loginRes.token
+  const history = await request('/history', { auth: true })
+  assert.equal(history[0].resource, 'security')
+  assert.equal(history[0].target, 'Admin password')
+})
+
+test('CV upload, public metadata & PDF download, replace, delete, and history logging', async () => {
+  await request('/history', { method: 'DELETE', auth: true })
+  assert.deepEqual(await request('/cv'), { available: false })
+  await request('/cv/download', { status: 404 })
+
+  const badPdf = Buffer.from('not a pdf file').toString('base64')
+  await request('/cv', {
+    method: 'PUT',
+    auth: true,
+    body: { filename: 'resume.pdf', data: badPdf },
+    status: 400,
+  })
+
+  const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n')
+  const uploaded = await request('/cv', {
+    method: 'PUT',
+    auth: true,
+    body: { filename: '../My Resume (2026).pdf', data: pdfBytes.toString('base64') },
+  })
+  assert.equal(uploaded.available, true)
+  assert.equal(uploaded.filename, 'My Resume (2026).pdf')
+  assert.equal(uploaded.size, pdfBytes.length)
+  assert.ok(Number.isFinite(Date.parse(uploaded.updatedAt)))
+
+  const publicMeta = await request('/cv')
+  assert.deepEqual(publicMeta, uploaded)
+
+  const downloadRes = await fetch(url + '/cv/download')
+  assert.equal(downloadRes.status, 200)
+  assert.equal(downloadRes.headers.get('content-type'), 'application/pdf')
+  assert.match(downloadRes.headers.get('content-disposition'), /^attachment; filename="My Resume \(2026\)\.pdf"/)
+  const downloaded = Buffer.from(await downloadRes.arrayBuffer())
+  assert.deepEqual(downloaded, pdfBytes)
+
+  const inlineRes = await fetch(url + '/cv/download?inline=1')
+  assert.equal(inlineRes.status, 200)
+  assert.match(inlineRes.headers.get('content-disposition'), /^inline;/)
+
+  const pdfBytesV2 = Buffer.from('%PDF-1.7\n% Updated version\n%%EOF\n')
+  await request('/cv', {
+    method: 'PUT',
+    auth: true,
+    body: { filename: 'Updated_CV', data: pdfBytesV2.toString('base64') },
+  })
+  assert.equal((await request('/cv')).filename, 'Updated_CV.pdf')
+
+  await request('/cv', { method: 'DELETE', auth: true })
+  assert.deepEqual(await request('/cv'), { available: false })
+  await request('/cv/download', { status: 404 })
+
+  const history = await request('/history', { auth: true })
+  assert.equal(history.length, 3)
+  assert.equal(history[0].resource, 'cv')
+  assert.equal(history[0].action, 'deleted')
+  assert.equal(history[1].action, 'updated')
+  assert.equal(history[2].action, 'created')
 })

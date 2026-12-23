@@ -66,6 +66,13 @@ const fieldLabels = {
   },
 }
 
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return ''
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
 function clip(value, max) {
   const text = String(value ?? '').trim()
   return text.length > max ? text.slice(0, max - 1) + '…' : text
@@ -163,6 +170,20 @@ export function describeChange(resource, action, { before, after } = {}) {
         ? `Marked message from ${item?.name || 'visitor'} as read`
         : `Marked message from ${item?.name || 'visitor'} as unread`
     }
+  } else if (resource === 'cv') {
+    const item = after || before
+    const sizeText = formatBytes(item?.size)
+    target = item?.filename || 'CV.pdf'
+    if (action === 'deleted') {
+      summary = 'Removed CV from portfolio'
+    } else if (action === 'created') {
+      summary = sizeText ? `Uploaded CV (${sizeText})` : 'Uploaded CV'
+    } else {
+      summary = sizeText ? `Replaced CV (${sizeText})` : 'Replaced CV'
+    }
+  } else if (resource === 'security') {
+    target = 'Admin password'
+    summary = 'Changed admin password and revoked older sessions'
   }
 
   return {
