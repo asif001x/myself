@@ -9,6 +9,7 @@ import { createLimiters } from './middleware/limits.js'
 import { authRoutes } from './routes/auth.js'
 import { contentRoutes } from './routes/content.js'
 import { backupRoutes } from './routes/backup.js'
+import { historyRoutes } from './routes/history.js'
 import { readCollection } from './utils/portfolio.js'
 
 export function createApp(config, { prepare, rateStores } = {}) {
@@ -43,6 +44,7 @@ export function createApp(config, { prepare, rateStores } = {}) {
   app.use('/api/auth', authRoutes(context))
   app.use('/api', contentRoutes(context))
   app.use('/api', backupRoutes(context))
+  app.use('/api', historyRoutes(context))
   app.use((_req, res) => res.status(404).json({ message: 'Route not found.' }))
   app.use(errorHandler)
   return app

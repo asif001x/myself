@@ -86,9 +86,10 @@ test('admin sign-in and protected operations', async () => {
     body: { ...credentials, password: 'bad input' },
     status: 401,
   })
-  for (const endpoint of ['/auth/me', '/messages', '/blogs?all=1', '/backup']) {
+  for (const endpoint of ['/auth/me', '/messages', '/blogs?all=1', '/backup', '/history']) {
     await request(endpoint, { status: 401 })
   }
+  await request('/history', { method: 'DELETE', status: 401 })
   await request('/reset', { method: 'POST', status: 401 })
   await request('/profile', { method: 'PUT', body: {}, status: 401 })
   await request('/backup', { method: 'PUT', body: {}, status: 401 })
@@ -256,4 +257,57 @@ test('live events send only the changed public resource name', async () => {
     abort.abort()
     clearTimeout(timeout)
   }
+})
+
+test('admin change history logs edits with timestamps, ignores public messages, and can be cleared', async () => {
+  await request('/history', { method: 'DELETE', auth: true })
+  assert.deepEqual(await request('/history', { auth: true }), [])
+
+  // Public contact submission must not appear in admin change history.
+  await request('/messages', { method: 'POST', body: contact, status: 201 })
+  assert.deepEqual(await request('/history', { auth: true }), [])
+
+  const profile = await request('/profile')
+  await request('/profile', { method: 'PUT', auth: true, body: { ...profile, name: 'History Check' } })
+  const created = await request('/projects', {
+    method: 'POST',
+    auth: true,
+    status: 201,
+    body: {
+      title: 'Audit Tracker',
+      category: 'Full-Stack',
+      summary: 'Tracks admin changes',
+      tech: ['React', 'Node.js'],
+      demoUrl: '',
+      githubUrl: '',
+      featured: false,
+      art: 'code',
+    },
+  })
+  const { id, ...projectBody } = created
+  await request('/projects/' + id, {
+    method: 'PUT',
+    auth: true,
+    body: { ...projectBody, featured: true },
+  })
+  await request('/projects/' + id, { method: 'DELETE', auth: true })
+  await request('/profile', { method: 'PUT', auth: true, body: profile })
+
+  const history = await request('/history', { auth: true })
+  assert.equal(history.length, 5)
+  assert.equal(history[0].resource, 'profile')
+  assert.equal(history[0].action, 'updated')
+  assert.match(history[0].summary, /Display name/)
+  assert.equal(history[1].resource, 'projects')
+  assert.equal(history[1].action, 'deleted')
+  assert.equal(history[1].target, 'Audit Tracker')
+  assert.equal(history[2].summary, 'Marked project as featured')
+  assert.equal(history[3].action, 'created')
+  assert.equal(history[3].target, 'Audit Tracker')
+  for (const entry of history) {
+    assert.ok(Number.isFinite(Date.parse(entry.createdAt)))
+  }
+
+  await request('/history', { method: 'DELETE', auth: true })
+  assert.deepEqual(await request('/history', { auth: true }), [])
 })

@@ -162,7 +162,6 @@ export default function Home() {
         <button className="action" onClick={() => queries.forEach((q) => q.refetch())}>
           Try again
         </button>
-        <a href="/admin">Admin panel</a>
       </div>
     )
   if (queries.some((q) => !q.data))

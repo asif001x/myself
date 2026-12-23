@@ -34,8 +34,11 @@ function failed(message) {
 
 function changedTypes({ url, method = 'GET' }) {
   if (method === 'GET' || url === 'auth/login') return []
-  if (url === 'backup' || url === 'reset') return contentTypes
-  return [url.split('/')[0]]
+  if (url === 'backup' || url === 'reset') return [...contentTypes, 'history']
+  if (url === 'history') return ['history']
+  const resource = url.split('/')[0]
+  if (method === 'POST' && resource === 'messages') return [resource]
+  return [resource, 'history']
 }
 
 async function baseQuery(request, context, extraOptions) {
@@ -96,7 +99,7 @@ async function baseQuery(request, context, extraOptions) {
 export const api = createApi({
   reducerPath: 'portfolioApi',
   baseQuery,
-  tagTypes: contentTypes,
+  tagTypes: [...contentTypes, 'history'],
   refetchOnFocus: true,
   refetchOnReconnect: true,
   endpoints: (builder) => ({

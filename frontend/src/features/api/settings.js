@@ -5,6 +5,7 @@ export const isDemo = !import.meta.env?.VITE_API_URL
 export const demoLogin = isDemo ? { email: 'admin@example.com', password: 'PortfolioDemo!2026' } : null
 
 export const demoDataKey = 'portfolio:demo:v1'
+export const demoHistoryKey = 'portfolio:demo:history:v1'
 export const sessionKey = `portfolio:session:${apiUrl || 'demo'}`
 export const signalKey = `portfolio:changed:${apiUrl}`
 export const contentTypes = [

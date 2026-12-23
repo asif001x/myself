@@ -1,8 +1,17 @@
 import { configureStore } from '@reduxjs/toolkit'
 import { setupListeners } from '@reduxjs/toolkit/query'
 import { api } from '../features/api/index.js'
-import { apiUrl, contentTypes, demoDataKey, isDemo, signalKey } from '../features/api/settings.js'
+import {
+  apiUrl,
+  contentTypes,
+  demoDataKey,
+  demoHistoryKey,
+  isDemo,
+  signalKey,
+} from '../features/api/settings.js'
 import { subscribeToChanges } from '../features/api/live.js'
+
+const cacheTags = [...contentTypes, 'history']
 
 const store = configureStore({
   // Mutation arguments may include a password or contact details.
@@ -12,13 +21,13 @@ const store = configureStore({
 })
 
 function handleStorage({ key, newValue }) {
-  if (isDemo && (key === demoDataKey || key === null)) {
-    store.dispatch(api.util.invalidateTags(contentTypes))
+  if (isDemo && (key === demoDataKey || key === demoHistoryKey || key === null)) {
+    store.dispatch(api.util.invalidateTags(cacheTags))
   } else if (!isDemo && key === signalKey && newValue) {
     try {
       const { types } = JSON.parse(newValue)
       if (Array.isArray(types)) {
-        store.dispatch(api.util.invalidateTags(types.filter((tag) => contentTypes.includes(tag))))
+        store.dispatch(api.util.invalidateTags(types.filter((tag) => cacheTags.includes(tag))))
       }
     } catch {
       // Ignore an obsolete or malformed storage notification.

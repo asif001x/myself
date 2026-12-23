@@ -30,9 +30,10 @@ test('anonymous users can read public content only and sessions expire', async (
     (await visitor('auth/login', 'POST', { ...demoLogin, password: 'wrong' })).error.status,
     401,
   )
-  for (const path of ['messages', 'auth/me', 'backup', 'blogs?all=1']) {
+  for (const path of ['messages', 'auth/me', 'backup', 'blogs?all=1', 'history']) {
     assert.equal((await visitor(path)).error.status, 401)
   }
+  assert.equal((await visitor('history', 'DELETE')).error.status, 401)
   assert.equal((await visitor('projects', 'POST', {})).error.status, 401)
   assert.equal((await visitor('reset', 'POST')).error.status, 401)
   assert.equal((await demoRequest({ url: 'messages' }, 'demo-1', storage)).error.status, 401)
@@ -191,4 +192,26 @@ test('RTK sessions, cache invalidation, storage events and logout', async (t) =>
   assert.equal(hasToken(), false)
   assert.equal(events, 2)
   assert.deepEqual(store.getState()[api.reducerPath].queries, {})
+})
+
+test('demo change history records admin edits with timestamps and ignores public contact messages', async () => {
+  const { visitor, admin } = await setup()
+  assert.deepEqual((await admin('history')).data, [])
+  await visitor('messages', 'POST', message)
+  assert.deepEqual((await admin('history')).data, [])
+  await admin('profile', 'PUT', { ...seed.profile, name: 'Demo Updated' })
+  const [msg] = (await admin('messages')).data
+  await admin('messages/' + msg.id, 'PUT', { read: true })
+  await admin('messages/' + msg.id, 'DELETE')
+  const history = (await admin('history')).data
+  assert.equal(history.length, 3)
+  assert.equal(history[0].action, 'deleted')
+  assert.equal(history[0].resource, 'messages')
+  assert.equal(history[1].action, 'updated')
+  assert.match(history[1].summary, /as read/)
+  assert.equal(history[2].resource, 'profile')
+  assert.match(history[2].summary, /Display name/)
+  for (const entry of history) assert.ok(Number.isFinite(Date.parse(entry.createdAt)))
+  assert.ok((await admin('history', 'DELETE')).data.ok)
+  assert.deepEqual((await admin('history')).data, [])
 })

@@ -9,6 +9,9 @@
   --cms-danger-ink: #ffb1a9;
   --cms-danger-line: #6e363b;
   --cms-danger-hover: #53282b;
+  --cms-added-bg: #162e23;
+  --cms-added-ink: #8de3b2;
+  --cms-added-line: #275840;
   --cms-grid-line: #ffffff05;
   --cms-auth-bg: #141418f2;
   --cms-auth-shadow: #0008;
@@ -36,6 +39,9 @@
   --cms-danger-ink: #a02a25;
   --cms-danger-line: #e5ada7;
   --cms-danger-hover: #ffe0dc;
+  --cms-added-bg: #ecf9f1;
+  --cms-added-ink: #17663c;
+  --cms-added-line: #b4dfc6;
   --cms-grid-line: #333a4c09;
   --cms-auth-bg: #fffffff5;
   --cms-auth-shadow: #1b294317;
@@ -192,7 +198,7 @@
 }
 .cms-btn.cms-danger,
 .cms-trash:hover,
-.cms-btn.cms-reset:hover {
+.cms-history-clear:hover {
   background: var(--cms-danger-bg);
   color: var(--cms-danger-ink);
   border-color: var(--cms-danger-line);
@@ -200,8 +206,7 @@
 .cms-btn.cms-danger:hover {
   background: var(--cms-danger-hover);
 }
-.cms-btn.cms-reset {
-  margin-left: auto;
+.cms-history-clear {
   color: var(--muted);
   background: transparent;
 }
@@ -416,19 +421,128 @@
   color: var(--cms-secondary);
   margin-top: 1.4rem;
 }
-.cms-backups,
 .cms-profile-group {
   padding: clamp(1.3rem, 3vw, 2rem);
 }
-.cms-backups {
+.cms-history {
   margin-top: 2rem;
+  overflow: hidden;
 }
-.cms-backups p {
-  margin: 0.6rem 0 1.5rem;
+.cms-history-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  flex-wrap: wrap;
+  padding: clamp(1.3rem, 3vw, 2rem);
+}
+.cms-history-intro {
+  min-width: 0;
+}
+.cms-history-intro p {
+  margin: 0.45rem 0 0;
   color: var(--muted);
 }
-.cms-backups .cms-actions {
-  justify-content: flex-start;
+.cms-history-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.cms-history-controls .cms-select {
+  min-width: 11rem;
+}
+.cms-history-item {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.9rem 1rem;
+  padding: 1.05rem clamp(1.3rem, 3vw, 2rem);
+  border-top: 1px solid var(--line);
+}
+.cms-history-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--cms-tint);
+  border: 1px solid var(--cms-flag-line);
+  color: var(--gold);
+  margin-top: 2px;
+}
+.cms-history-body {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.cms-history-tags {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+.cms-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--cms-flag-line);
+  background: var(--cms-flag-bg);
+  color: var(--gold);
+  font: 500 0.75rem/1.45 var(--mono);
+  letter-spacing: 0.01em;
+}
+.cms-badge[data-action='created'] {
+  background: var(--cms-added-bg);
+  border-color: var(--cms-added-line);
+  color: var(--cms-added-ink);
+}
+.cms-badge[data-action='deleted'] {
+  background: var(--cms-danger-bg);
+  border-color: var(--cms-danger-line);
+  color: var(--cms-danger-ink);
+}
+.cms-history-section {
+  font: 500 0.8125rem/1.4 var(--mono);
+  color: var(--muted);
+  transition: color 0.18s;
+}
+.cms-history-section:hover {
+  color: var(--gold);
+}
+.cms-history-body strong {
+  font-weight: 600;
+  line-height: 1.35;
+}
+.cms-history-body p {
+  margin: 0;
+  color: var(--cms-secondary);
+  font-size: 0.9375rem;
+}
+.cms-history-time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.28rem;
+  white-space: nowrap;
+  color: var(--muted);
+  font: 400 0.8125rem/1.35 var(--mono);
+  padding-top: 2px;
+}
+.cms-history-time span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.cms-history-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding: 0.95rem clamp(1.3rem, 3vw, 2rem);
 }
 
 /* Data lists */
@@ -746,11 +860,37 @@
   .cms-metric svg {
     width: 18px;
   }
-  .cms-backups {
+  .cms-history {
     margin-top: 1.25rem;
   }
-  .cms-backups .cms-btn {
+  .cms-history-head {
+    padding: 1.15rem 1rem;
+  }
+  .cms-history-controls {
     width: 100%;
+  }
+  .cms-history-controls > * {
+    flex: 1 1 auto;
+  }
+  .cms-history-item {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 0.45rem 0.75rem;
+    padding: 1rem;
+  }
+  .cms-history-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .cms-history-time {
+    grid-column: 2;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.9rem;
+    padding-top: 0.15rem;
+  }
+  .cms-history-foot {
+    padding: 0.9rem 1rem;
   }
   .cms-tools {
     gap: 0.65rem;

@@ -1,5 +1,6 @@
 import { Types } from 'mongoose'
 import { changeCollection, readCollection } from '../utils/portfolio.js'
+import { recordActivity } from '../utils/activity.js'
 import { HttpError } from '../middleware/errorHandler.js'
 
 export const getResource =
@@ -10,7 +11,12 @@ export const getResource =
   }
 
 export async function updateProfile(req, res) {
-  const result = await changeCollection('profile', () => req.validated)
+  let previous
+  const result = await changeCollection('profile', (current) => {
+    previous = current
+    return req.validated
+  })
+  await recordActivity('profile', 'updated', { before: previous, after: result })
   req.app.locals.events.publish('profile')
   res.json(result)
 }
@@ -37,24 +43,35 @@ export const createItem = (key) => async (req, res) => {
     },
     { contact },
   )
+  if (!contact) await recordActivity(key, 'created', { after: item })
   req.app.locals.events.publish(key)
   res.status(201).json(contact ? { ok: true } : item)
 }
 
 export const updateItem = (key) => async (req, res) => {
   const { id } = req.params
+  let previous
+  let updated
   const saved = await changeCollection(key, (rows) => {
     const index = locate(rows, id)
-    const updated =
+    previous = rows[index]
+    updated =
       key === 'messages' ? { ...rows[index], read: req.validated.read } : { ...req.validated, id }
     return rows.with(index, updated)
   })
+  await recordActivity(key, 'updated', { before: previous, after: updated })
   req.app.locals.events.publish(key)
   res.json(saved.find((item) => item.id === id))
 }
 
 export const deleteItem = (key) => async (req, res) => {
-  await changeCollection(key, (rows) => rows.toSpliced(locate(rows, req.params.id), 1))
+  let removed
+  await changeCollection(key, (rows) => {
+    const index = locate(rows, req.params.id)
+    removed = rows[index]
+    return rows.toSpliced(index, 1)
+  })
+  await recordActivity(key, 'deleted', { before: removed })
   req.app.locals.events.publish(key)
   res.json({ ok: true })
 }

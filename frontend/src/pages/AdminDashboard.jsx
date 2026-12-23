@@ -4,7 +4,7 @@ import { isDemo, logout, useDataQuery } from '../features/api'
 import GlassModal from '../components/ui/GlassModal'
 import ThemeToggle from '../components/ui/ThemeToggle'
 import { describeError, queryFor, sections } from './admin/collections'
-import Backups from './admin/Backups'
+import ChangeHistory from './admin/ChangeHistory'
 import Editor from './admin/Editor'
 import Records from './admin/Records'
 import '../styles/admin.css'
@@ -59,7 +59,7 @@ function Overview({ navigate }) {
             <Metric key={key} resource={key} navigate={navigate} />
           ))}
       </div>
-      <Backups />
+      <ChangeHistory navigate={navigate} />
     </>
   )
 }

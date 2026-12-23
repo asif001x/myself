@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import ThemeToggle from './ui/ThemeToggle'
 import { motion } from 'framer-motion'
-import { LockKeyhole, Menu, X } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
 
 export const sections = ['About', 'Projects', 'Experience', 'Education', 'Blog', 'Journal', 'Contact']
 export function Brand({ name }) {
@@ -86,9 +86,6 @@ export default function Navbar({ name, current }) {
         </nav>
         <div className="nav-tools">
           <ThemeToggle />
-          <a className="admin-link" href="/admin" title="Admin panel" aria-label="Admin panel">
-            <LockKeyhole size={17} strokeWidth={1.7} />
-          </a>
         </div>
       </div>
       {open && <div className="nav-shade" onClick={() => setOpen(false)} />}

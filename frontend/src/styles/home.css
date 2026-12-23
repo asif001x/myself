@@ -75,7 +75,6 @@
 .nav-inner,
 .brand,
 .nav-inner nav,
-.admin-link,
 .socials,
 .socials a,
 .hero-actions,
@@ -137,7 +136,6 @@ footer > .shell {
 .nav-inner nav a:hover,
 .nav-inner nav a[aria-current],
 .socials a:hover,
-.admin-link:hover,
 .scroll-hint:hover,
 .motion-control:hover,
 .contact-links a:hover,
@@ -155,17 +153,6 @@ footer > .shell {
   inset: 0;
   background: var(--gold-wash);
   border: 1px solid var(--gold-line);
-}
-.admin-link {
-  justify-content: center;
-  position: relative;
-  width: 38px;
-  height: 38px;
-  color: var(--muted);
-  border: 1px solid var(--nav-control);
-  background: #ffffff03;
-  border-radius: 9px;
-  flex-shrink: 0;
 }
 .nav-toggle,
 .nav-shade {

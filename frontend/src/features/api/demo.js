@@ -1,9 +1,11 @@
 // These are intentionally browser-local sample data. This adapter is not a
 // security boundary. In API mode the server handles identity and persistence.
 import seed from '../../data/seed.json' with { type: 'json' }
+import { describeChange } from '../../data/activity.js'
 import { backupSchema, contactSchema, loginSchema, schemas } from '../../data/validators.js'
-import { contentTypes, demoDataKey, demoLogin } from './settings.js'
+import { contentTypes, demoDataKey, demoHistoryKey, demoLogin } from './settings.js'
 
+const MAX_HISTORY = 200
 const fail = (status, message) => ({ error: { status, data: { message } } })
 const missing = () => fail(404, 'The requested item could not be found.')
 const success = () => ({ data: { ok: true } })
@@ -17,6 +19,35 @@ function newId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) =>
     n.toString(16).padStart(2, '0'),
   ).join('')
+}
+
+function readHistory(storage) {
+  const text = storage.getItem(demoHistoryKey)
+  if (!text) return []
+  try {
+    const parsed = JSON.parse(text)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function appendHistory(storage, resource, action, detail) {
+  try {
+    const { target, summary } = describeChange(resource, action, detail)
+    const entry = {
+      id: newId(),
+      resource,
+      action,
+      target,
+      summary,
+      createdAt: new Date().toISOString(),
+    }
+    const entries = [entry, ...readHistory(storage)].slice(0, MAX_HISTORY)
+    storage.setItem(demoHistoryKey, JSON.stringify(entries))
+  } catch {
+    // Keep the saved portfolio write intact even if history storage is unavailable.
+  }
 }
 
 function write(storage, dataset) {
@@ -60,6 +91,11 @@ function run({ url, method = 'GET', body }, token, storage) {
   }
 
   if (url === 'auth/me' && method === 'GET') return { data: { email: demoLogin.email } }
+  if (url === 'history' && method === 'GET') return { data: readHistory(storage) }
+  if (url === 'history' && method === 'DELETE') {
+    storage.removeItem?.(demoHistoryKey)
+    return success()
+  }
   if (url === 'reset' && method === 'POST') return write(storage, seed)
   if (url === 'backup' && method === 'PUT') return write(storage, body)
 
@@ -80,8 +116,11 @@ function run({ url, method = 'GET', body }, token, storage) {
     if (url !== key || method !== 'PUT') return missing()
     const profile = schemas.profile.safeParse(body)
     if (!profile.success) return invalid(profile.error)
+    const previous = dataset.profile
     dataset.profile = profile.data
-    return write(storage, dataset)
+    const res = write(storage, dataset)
+    if (!res.error) appendHistory(storage, 'profile', 'updated', { before: previous, after: profile.data })
+    return res
   }
 
   const items = dataset[key]
@@ -89,23 +128,34 @@ function run({ url, method = 'GET', body }, token, storage) {
     const parsed = (isContact ? contactSchema : schemas[key]).safeParse(body)
     if (!parsed.success) return invalid(parsed.error)
     const metadata = isContact ? { read: false, createdAt: new Date().toISOString() } : {}
-    items.unshift({ id: newId(), ...parsed.data, ...metadata })
-    return write(storage, dataset)
+    const created = { id: newId(), ...parsed.data, ...metadata }
+    items.unshift(created)
+    const res = write(storage, dataset)
+    if (!res.error && !isContact) appendHistory(storage, key, 'created', { after: created })
+    return res
   }
 
   const position = items.findIndex((row) => row.id === id)
   if (position < 0) return missing()
+  const previous = items[position]
+  let action
+  let updated
   if (method === 'DELETE') {
+    action = 'deleted'
     items.splice(position, 1)
   } else if (method === 'PUT') {
+    action = 'updated'
     const parsed = schemas[key].safeParse(body)
     if (!parsed.success) return invalid(parsed.error)
-    items[position] =
+    updated =
       key === 'messages' ? { ...items[position], read: parsed.data.read } : { id, ...parsed.data }
+    items[position] = updated
   } else {
     return missing()
   }
-  return write(storage, dataset)
+  const res = write(storage, dataset)
+  if (!res.error) appendHistory(storage, key, action, { before: previous, after: updated })
+  return res
 }
 
 // Web Locks serialize read-modify-write operations from multiple open tabs.
